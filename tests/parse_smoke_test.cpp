@@ -6,7 +6,8 @@
 
 #include "parse/pokemon_parser.hpp"
 
-int main() {
+int main()
+{
     const std::string json = R"({
         "id": 1,
         "name": "bulbasaur",

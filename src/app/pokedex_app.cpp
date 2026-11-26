@@ -4,11 +4,14 @@
 
 #include "ui/main_frame.hpp"
 
-namespace pokedex::app {
+namespace pokedex::app
+{
 
-class PokedexApp : public wxApp {
+class PokedexApp : public wxApp
+{
 public:
-    bool OnInit() override {
+    bool OnInit() override
+    {
         SetAppName("desktop-pokedex");
         // Without this, wxImage can't decode PNG/JPEG and you get
         // "No image handler for type 15 (PNG) defined".

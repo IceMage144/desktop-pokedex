@@ -3,14 +3,17 @@
 #include <string>
 #include <vector>
 
-namespace pokedex::model {
+namespace pokedex::model
+{
 
-struct Stat {
+struct Stat
+{
     std::string name;
     int value = 0;
 };
 
-struct Pokemon {
+struct Pokemon
+{
     int id = 0;
     std::string name;
     std::vector<std::string> types;

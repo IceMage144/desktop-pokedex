@@ -8,12 +8,14 @@
 #include "api/pokeapi_client.hpp"
 #include "model/pokemon.hpp"
 
-namespace pokedex::ui {
+namespace pokedex::ui
+{
 
 /// Main application window: search box, sprite, and detail panel.
 /// HTTP runs on detached worker threads; results are marshalled back to
 /// the UI thread via wxQueueEvent.
-class MainFrame : public wxFrame {
+class MainFrame : public wxFrame
+{
 public:
     MainFrame();
     ~MainFrame() override;

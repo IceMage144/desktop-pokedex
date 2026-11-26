@@ -5,7 +5,8 @@
 
 #include "model/pokemon.hpp"
 
-namespace pokedex::parse {
+namespace pokedex::parse
+{
 
 /// Parse a PokéAPI v2 Pokémon resource JSON into a model::Pokemon.
 /// Returns std::nullopt on malformed or non-object input.

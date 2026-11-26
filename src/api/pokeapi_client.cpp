@@ -4,39 +4,56 @@
 
 #include <stdexcept>
 
-namespace pokedex::api {
+namespace pokedex::api
+{
 
-namespace {
+namespace
+{
 
-std::size_t write_cb(char* data, std::size_t size, std::size_t count, void* user) {
+std::size_t write_cb(char* data, std::size_t size, std::size_t count, void* user)
+{
     auto* out = static_cast<std::string*>(user);
     out->append(data, size * count);
     return size * count;
 }
 
-struct CurlGlobal {
-    CurlGlobal() { curl_global_init(CURL_GLOBAL_DEFAULT); }
-    ~CurlGlobal() { curl_global_cleanup(); }
+struct CurlGlobal
+{
+    CurlGlobal()
+    {
+        curl_global_init(CURL_GLOBAL_DEFAULT);
+    }
+
+    ~CurlGlobal()
+    {
+        curl_global_cleanup();
+    }
 };
 
 }  // namespace
 
-PokeApiClient::PokeApiClient(std::string base_url) : base_url_(std::move(base_url)) {
+PokeApiClient::PokeApiClient(std::string base_url) : base_url_(std::move(base_url))
+{
     static CurlGlobal init_once;
 }
 
-std::optional<std::string> PokeApiClient::get(const std::string& path) const {
+std::optional<std::string> PokeApiClient::get(const std::string& path) const
+{
     return perform(base_url_ + path);
 }
 
-std::optional<std::string> PokeApiClient::get_url(const std::string& url) const {
+std::optional<std::string> PokeApiClient::get_url(const std::string& url) const
+{
     return perform(url);
 }
 
-std::optional<std::string> PokeApiClient::perform(const std::string& url) const {
+std::optional<std::string> PokeApiClient::perform(const std::string& url) const
+{
     CURL* easy = curl_easy_init();
     if (!easy)
+    {
         return std::nullopt;
+    }
 
     std::string body;
 
@@ -53,7 +70,9 @@ std::optional<std::string> PokeApiClient::perform(const std::string& url) const 
     curl_easy_cleanup(easy);
 
     if (res != CURLE_OK || http_code != 200)
+    {
         return std::nullopt;
+    }
     return body;
 }
 

@@ -4,11 +4,13 @@
 #include <optional>
 #include <string>
 
-namespace pokedex::api {
+namespace pokedex::api
+{
 
 /// Thin libcurl wrapper. Synchronous fetch; run from a worker thread to keep
 /// the wxWidgets UI loop free (see ui::MainFrame for the async plumbing).
-class PokeApiClient {
+class PokeApiClient
+{
 public:
     explicit PokeApiClient(std::string base_url = "https://pokeapi.co/api/v2");
 
@@ -18,7 +20,10 @@ public:
     /// GET an absolute URL (e.g. a sprite CDN link).
     std::optional<std::string> get_url(const std::string& url) const;
 
-    void set_timeout_ms(long ms) { timeout_ms_ = ms; }
+    void set_timeout_ms(long ms)
+    {
+        timeout_ms_ = ms;
+    }
 
 private:
     std::optional<std::string> perform(const std::string& url) const;
