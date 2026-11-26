@@ -62,8 +62,10 @@ a compiled native binary.
 
 Make sure the following are installed before building:
 
-- **CMake** ≥ 3.16
-- A **C++17-capable compiler** (MSVC 2019+, GCC 9+, or Clang 10+)
+- **CMake** ≥ 3.16 — on Windows: `winget install Kitware.CMake` (restart your
+  terminal afterwards so the updated `PATH` takes effect)
+- A **C++17-capable compiler** (MSVC 2019+ — install the *Desktop development
+  with C++* workload via the Visual Studio Installer — GCC 9+, or Clang 10+)
 - **wxWidgets** ≥ 3.2
 - **libcurl** ≥ 7.80 (built with OpenSSL or your platform's TLS backend)
 - **RapidJSON** ≥ 1.1.0 (header-only)
@@ -72,15 +74,26 @@ Make sure the following are installed before building:
 
 #### Windows
 
-Using [vcpkg](https://vcpkg.io) (recommended):
+This repository uses **vcpkg manifest mode**: dependencies are declared in
+[`vcpkg.json`](vcpkg.json) at the project root. That means you should **not**
+pass package names to `vcpkg install` — in manifest mode that form is disabled.
+Instead, set up vcpkg once:
 
 ```powershell
-vcpkg install wxwidgets curl rapidjson
+git clone https://github.com/microsoft/vcpkg "$env:USERPROFILE\vcpkg"
+& "$env:USERPROFILE\vcpkg\bootstrap-vcpkg.bat"
+setx VCPKG_ROOT "$env:USERPROFILE\vcpkg"   # then restart the terminal
 ```
 
-Or manually: download and build [wxWidgets](https://www.wxwidgets.org/downloads/),
-grab a prebuilt [libcurl](https://curl.se/windows/) release, and clone
-[RapidJSON](https://github.com/Tencent/rapidjson).
+`wxwidgets`, `curl[ssl]` and `rapidjson` are then resolved and built
+automatically during the CMake configure step (see [Build](#build)) — no manual
+`vcpkg install` needed.
+
+> **Alternative:** if you prefer the classic manual install, run
+> `vcpkg install wxwidgets curl rapidjson` from a directory that has no
+> `vcpkg.json` in it or any of its parents (or set
+> `$env:VCPKG_MANIFEST_MODE = "off"`), and point CMake at the installed
+> packages as usual.
 
 #### Linux (Debian/Ubuntu)
 
@@ -113,10 +126,17 @@ cd desktop-pokedex
 
 **Using vcpkg toolchain (recommended on Windows):**
 
+Run these in **PowerShell** (the `$env:` syntax is PowerShell-specific; in CMD
+use `%VCPKG_ROOT%`, in Git Bash use `$VCPKG_ROOT`):
+
 ```powershell
 cmake -B build -S . -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"
 cmake --build build --config Release
 ```
+
+> Requires the VS **Desktop development with C++** workload (MSVC + Windows
+> SDK). If configure fails with `assert.h: No such file or directory`, the
+> Windows SDK is missing — add it via the Visual Studio Installer.
 
 **Generic (Linux/macOS):**
 
@@ -147,6 +167,8 @@ suggestions include *Venusaur*).
 ```
 desktop-pokedex/
 ├── CMakeLists.txt          # Build configuration
+├── vcpkg.json              # vcpkg manifest (manifest-mode dependencies)
+├── vcpkg-configuration.json # Pins the vcpkg registry baseline (reproducible builds)
 ├── README.md
 ├── include/
 │   ├── app/                # Application entry point & frame

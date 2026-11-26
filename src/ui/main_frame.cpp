@@ -98,7 +98,7 @@ void MainFrame::load_by_query(const wxString& query) {
         auto* evt = new wxCommandEvent(EVT_POKE_RESULT, GetId());
         evt->SetInt(body ? kOk : kNotFound);
         if (body)
-            evt->SetString(wxString(body->begin(), body->end()));
+            evt->SetString(wxString::FromUTF8(body->c_str()));
         wxQueueEvent(this, evt);
     });
     worker.detach();

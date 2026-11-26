@@ -1,0 +1,15 @@
+{
+  "name": "desktop-pokedex",
+  "version-string": "0.1.0",
+  "description": "Native desktop Pokédex powered by PokéAPI",
+  "homepage": "https://github.com/<your-username>/desktop-pokedex",
+  "license": "MIT",
+  "dependencies": [
+    {
+      "name": "curl",
+      "features": [ "ssl" ]
+    },
+    "rapidjson",
+    "wxwidgets"
+  ]
+}
