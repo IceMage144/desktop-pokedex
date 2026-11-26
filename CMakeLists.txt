@@ -9,6 +9,11 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
+# Sources are UTF-8; tell MSVC so it doesn't fall back to the ANSI codepage.
+if(MSVC)
+    add_compile_options(/utf-8)
+endif()
+
 # --- Dependencies -----------------------------------------------------------
 find_package(wxWidgets REQUIRED COMPONENTS core base)
 find_package(CURL REQUIRED)

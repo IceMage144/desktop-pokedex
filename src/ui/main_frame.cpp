@@ -33,7 +33,7 @@ enum ResultKind
 }  // namespace
 
 MainFrame::MainFrame()
-    : wxFrame(nullptr, wxID_ANY, "Desktop Pokédex", wxDefaultPosition, wxSize(560, 640))
+    : wxFrame(nullptr, wxID_ANY, L"Desktop Pok\u00E9dex", wxDefaultPosition, wxSize(560, 640))
 {
     auto* panel = new wxPanel(this);
     auto* vbox = new wxBoxSizer(wxVERTICAL);
@@ -42,8 +42,8 @@ MainFrame::MainFrame()
     auto* hbox = new wxBoxSizer(wxHORIZONTAL);
     search_box_ = new wxTextCtrl(panel, wxID_ANY, "1", wxDefaultPosition,
                                  wxDefaultSize, wxTE_PROCESS_ENTER);
-    prev_btn_ = new wxButton(panel, wxID_BACKWARD, u8"\u25C0");  // ◀
-    next_btn_ = new wxButton(panel, wxID_FORWARD, u8"\u25B6");   // ▶
+    prev_btn_ = new wxButton(panel, wxID_BACKWARD, L"\u25C0");  // ◀
+    next_btn_ = new wxButton(panel, wxID_FORWARD, L"\u25B6");   // ▶
     hbox->Add(prev_btn_, 0, wxRIGHT, 4);
     hbox->Add(search_box_, 1, wxRIGHT, 4);
     hbox->Add(next_btn_, 0);
@@ -56,7 +56,7 @@ MainFrame::MainFrame()
     vbox->Add(new wxStaticLine(panel), 0, wxEXPAND | wxBOTTOM, 10);
 
     // --- Details ------------------------------------------------------------
-    title_ = new wxStaticText(panel, wxID_ANY, "Loading\u2026",
+    title_ = new wxStaticText(panel, wxID_ANY, L"Loading\u2026",
                               wxDefaultPosition, wxDefaultSize, wxALIGN_CENTER_HORIZONTAL);
     title_->SetFont(title_->GetFont().Bold().Scaled(1.4f));
     details_ = new wxStaticText(panel, wxID_ANY, "");
@@ -102,7 +102,7 @@ void MainFrame::load_by_query(const wxString& query)
     }
 
     search_box_->Disable();
-    title_->SetLabel("Loading\u2026");
+    title_->SetLabel(L"Loading\u2026");
     details_->SetLabel("");
     sprite_->SetBitmap(wxNullBitmap);
 
@@ -129,7 +129,7 @@ void MainFrame::on_result(wxCommandEvent& event)
 {
     if (event.GetInt() != kOk)
     {
-        show_error("Pokémon not found: " + search_box_->GetValue());
+        show_error(L"Pok\u00E9mon not found: " + search_box_->GetValue());
         return;
     }
 
@@ -137,7 +137,7 @@ void MainFrame::on_result(wxCommandEvent& event)
     auto pokemon = parse::parse_pokemon(json);
     if (!pokemon || pokemon->id <= 0)
     {
-        show_error("Failed to parse PokéAPI response.");
+        show_error(L"Failed to parse Pok\u00E9API response.");
         return;
     }
 
