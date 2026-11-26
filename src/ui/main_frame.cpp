@@ -49,6 +49,12 @@ MainFrame::MainFrame()
     hbox->Add(next_btn_, 0);
     vbox->Add(hbox, 0, wxEXPAND | wxALL, 10);
 
+    // --- Title --------------------------------------------------------------
+    title_ = new wxStaticText(panel, wxID_ANY, L"Loading\u2026",
+                              wxDefaultPosition, wxDefaultSize, wxALIGN_CENTER_HORIZONTAL);
+    title_->SetFont(title_->GetFont().Bold().Scaled(1.4f));
+    vbox->Add(title_, 0, wxALIGN_CENTER | wxBOTTOM, 8);
+
     // --- Sprite -------------------------------------------------------------
     sprite_ = new wxStaticBitmap(panel, wxID_ANY, wxNullBitmap);
     vbox->Add(sprite_, 0, wxALIGN_CENTER | wxBOTTOM, 10);
@@ -56,14 +62,10 @@ MainFrame::MainFrame()
     vbox->Add(new wxStaticLine(panel), 0, wxEXPAND | wxBOTTOM, 10);
 
     // --- Details ------------------------------------------------------------
-    title_ = new wxStaticText(panel, wxID_ANY, L"Loading\u2026",
-                              wxDefaultPosition, wxDefaultSize, wxALIGN_CENTER_HORIZONTAL);
-    title_->SetFont(title_->GetFont().Bold().Scaled(1.4f));
     details_ = new wxStaticText(panel, wxID_ANY, "");
-    vbox->Add(title_, 0, wxALIGN_CENTER | wxBOTTOM, 8);
     vbox->Add(details_, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 12);
 
-    panel->SetSizer(vbox);
+    panel->SetSizerAndFit(vbox);
 
     search_box_->Bind(wxEVT_TEXT_ENTER, &MainFrame::on_search, this);
     prev_btn_->Bind(wxEVT_BUTTON, [this](wxCommandEvent&)
@@ -176,6 +178,10 @@ void MainFrame::on_sprite(wxCommandEvent& event)
     if (img.IsOk())
     {
         sprite_->SetBitmap(wxBitmap(img));
+        // The bitmap arrives after initial layout; refit so the widgets
+        // below the sprite are pushed down instead of overlapping it.
+        sprite_->GetParent()->Layout();
+        Layout();
     }
 }
 
