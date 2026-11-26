@@ -1,0 +1,5 @@
+{
+  "api_base_url": "https://pokeapi.co/api/v2",
+  "request_timeout_ms": 10000,
+  "page_size": 36
+}

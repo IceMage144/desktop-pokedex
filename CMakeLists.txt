@@ -1,0 +1,63 @@
+cmake_minimum_required(VERSION 3.16)
+
+project(desktop-pokedex
+    VERSION 0.1.0
+    DESCRIPTION "Native desktop Pokédex powered by PokéAPI"
+    LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+# --- Dependencies -----------------------------------------------------------
+find_package(wxWidgets REQUIRED COMPONENTS core base)
+find_package(CURL REQUIRED)
+
+# RapidJSON is header-only: try config mode first, then fall back to a search.
+find_package(RapidJSON QUIET)
+if(NOT RapidJSON_FOUND)
+    find_path(RAPIDJSON_INCLUDE_DIR rapidjson/rapidjson.h
+        HINTS ENV RAPIDJSON_INCLUDE_DIR)
+    if(NOT RAPIDJSON_INCLUDE_DIR)
+        message(FATAL_ERROR
+            "RapidJSON not found. Install it (vcpkg install rapidjson / "
+            "apt install rapidjson-dev) or set RAPIDJSON_INCLUDE_DIR.")
+    endif()
+    set(RAPIDJSON_INCLUDE_DIRS ${RAPIDJSON_INCLUDE_DIR})
+endif()
+
+include(${wxWidgets_USE_FILE})
+
+# --- Sources ----------------------------------------------------------------
+file(GLOB_RECURSE PROJECT_SOURCES CONFIGURE_DEPENDS src/*.cpp)
+file(GLOB_RECURSE PROJECT_HEADERS CONFIGURE_DEPENDS include/*.hpp)
+
+# Windows: build a GUI app (no console window)
+if(WIN32)
+    set(GUI_TYPE WIN32)
+endif()
+
+add_executable(${PROJECT_NAME} ${GUI_TYPE}
+    ${PROJECT_SOURCES}
+    ${PROJECT_HEADERS})
+
+target_include_directories(${PROJECT_NAME} PRIVATE
+    include
+    ${RAPIDJSON_INCLUDE_DIRS})
+
+target_link_libraries(${PROJECT_NAME} PRIVATE
+    ${wxWidgets_LIBRARIES}
+    CURL::libcurl)
+
+# --- Install ----------------------------------------------------------------
+install(TARGETS ${PROJECT_NAME} RUNTIME DESTINATION bin)
+install(DIRECTORY resources/ DESTINATION share/${PROJECT_NAME})
+
+# --- Tests ------------------------------------------------------------------
+option(POKEDEX_BUILD_TESTS "Build unit tests" OFF)
+if(POKEDEX_BUILD_TESTS)
+    enable_testing()
+    add_executable(parse_smoke_test tests/parse_smoke_test.cpp src/parse/pokemon_parser.cpp)
+    target_include_directories(parse_smoke_test PRIVATE include ${RAPIDJSON_INCLUDE_DIRS})
+    add_test(NAME parse_smoke_test COMMAND parse_smoke_test)
+endif()
