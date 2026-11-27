@@ -27,7 +27,7 @@ private:
     void on_result(wxCommandEvent& event);
     void on_sprite(wxCommandEvent& event);
 
-    void render(const model::Pokemon& p);
+    void render(const model::Pokemon& pokemon);
     void show_error(const wxString& message);
 
     api::PokeApiClient client_;

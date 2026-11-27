@@ -69,7 +69,7 @@ inline std::optional<std::string> get_string(const rapidjson::Value& obj, const 
 /// Chaining overloads for the scalar getters: they accept the pointer
 /// returned by find()/get_object()/get_array() and tolerate nullptr, so a
 /// nested lookup fits in a single conditional:
-///   if (auto name = get_string(get_object(t, "type"), "name")) { ... }
+///   if (auto name = get_string(get_object(type_entry, "type"), "name")) { ... }
 inline std::optional<int> get_int(const rapidjson::Value* obj, const char* key)
 {
     return obj ? get_int(*obj, key) : std::nullopt;

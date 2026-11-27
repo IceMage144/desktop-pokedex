@@ -27,14 +27,14 @@ int main()
         "sprites": { "front_default": "https://.../1.png" }
     })";
 
-    auto p = pokedex::parse::parse_pokemon(json);
-    assert(p.has_value());
-    assert(p->id == 1);
-    assert(p->name == "bulbasaur");
-    assert(p->types.size() == 2 && p->types[0] == "grass");
-    assert(p->abilities.size() == 1 && p->abilities[0] == "overgrow");
-    assert(p->stats.size() == 2 && p->stats[1].value == 49);
-    assert(p->sprite_url == "https://.../1.png");
+    auto pokemon = pokedex::parse::parse_pokemon(json);
+    assert(pokemon.has_value());
+    assert(pokemon->id == 1);
+    assert(pokemon->name == "bulbasaur");
+    assert(pokemon->types.size() == 2 && pokemon->types[0] == "grass");
+    assert(pokemon->abilities.size() == 1 && pokemon->abilities[0] == "overgrow");
+    assert(pokemon->stats.size() == 2 && pokemon->stats[1].value == 49);
+    assert(pokemon->sprite_url == "https://.../1.png");
 
     assert(!pokedex::parse::parse_pokemon("not json").has_value());
     assert(!pokedex::parse::parse_pokemon("[]").has_value());

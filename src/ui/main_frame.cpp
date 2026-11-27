@@ -33,7 +33,7 @@ enum ResultKind
 }  // namespace
 
 MainFrame::MainFrame()
-    : wxFrame(nullptr, wxID_ANY, L"Desktop Pok\u00E9dex", wxDefaultPosition, wxSize(560, 640))
+    : wxFrame(nullptr, wxID_ANY, L"Desktop Pokédex", wxDefaultPosition, wxSize(560, 640))
 {
     auto* panel = new wxPanel(this);
     auto* vbox = new wxBoxSizer(wxVERTICAL);
@@ -50,7 +50,7 @@ MainFrame::MainFrame()
     vbox->Add(hbox, 0, wxEXPAND | wxALL, 10);
 
     // --- Title --------------------------------------------------------------
-    title_ = new wxStaticText(panel, wxID_ANY, L"Loading\u2026",
+    title_ = new wxStaticText(panel, wxID_ANY, "Loading...",
                               wxDefaultPosition, wxDefaultSize, wxALIGN_CENTER_HORIZONTAL);
     title_->SetFont(title_->GetFont().Bold().Scaled(1.4f));
     vbox->Add(title_, 0, wxALIGN_CENTER | wxBOTTOM, 8);
@@ -97,32 +97,32 @@ void MainFrame::on_search(wxCommandEvent&)
 
 void MainFrame::load_by_query(const wxString& query)
 {
-    const std::string q = query.Strip(wxString::both).Lower().ToStdString();
-    if (q.empty())
+    const auto trimmed_query = query.Strip(wxString::both).Lower().ToStdString();
+    if (trimmed_query.empty())
     {
         return;
     }
 
     search_box_->Disable();
-    title_->SetLabel(L"Loading\u2026");
+    title_->SetLabel("Loading...");
     details_->SetLabel("");
     sprite_->SetBitmap(wxNullBitmap);
 
     // Fetch off-thread; the reply is marshalled back via wxQueueEvent.
-    std::thread worker([this, q]
+    std::thread worker([this, trimmed_query]
     {
-        auto body = client_.get("/pokemon/" + q);
+        auto body = client_.get("/pokemon/" + trimmed_query);
         if (shutting_down_)
         {
             return;
         }
-        auto* evt = new wxCommandEvent(EVT_POKE_RESULT, GetId());
-        evt->SetInt(body ? kOk : kNotFound);
+        auto* event = new wxCommandEvent(EVT_POKE_RESULT, GetId());
+        event->SetInt(body ? kOk : kNotFound);
         if (body)
         {
-            evt->SetString(wxString::FromUTF8(body->c_str()));
+            event->SetString(wxString::FromUTF8(body->c_str()));
         }
-        wxQueueEvent(this, evt);
+        wxQueueEvent(this, event);
     });
     worker.detach();
 }
@@ -131,15 +131,17 @@ void MainFrame::on_result(wxCommandEvent& event)
 {
     if (event.GetInt() != kOk)
     {
-        show_error(L"Pok\u00E9mon not found: " + search_box_->GetValue());
+        show_error(L"Pokémon not found: " + search_box_->GetValue());
         return;
     }
 
+    // Keep std::string explicit: with auto this would deduce a dangling
+    // const char* into the temporary buffer owned by ToUTF8()'s result.
     const std::string json = event.GetString().ToUTF8().data();
     auto pokemon = parse::parse_pokemon(json);
     if (!pokemon || pokemon->id <= 0)
     {
-        show_error(L"Failed to parse Pok\u00E9API response.");
+        show_error(L"Failed to parse PokéAPI response.");
         return;
     }
 
@@ -156,9 +158,9 @@ void MainFrame::on_result(wxCommandEvent& event)
             {
                 return;
             }
-            auto* evt = new wxCommandEvent(EVT_SPRITE_READY, GetId());
-            evt->SetClientData(new std::string(std::move(*bytes)));
-            wxQueueEvent(this, evt);
+            auto* event = new wxCommandEvent(EVT_SPRITE_READY, GetId());
+            event->SetClientData(new std::string(std::move(*bytes)));
+            wxQueueEvent(this, event);
         });
         sprite_worker.detach();
     }
@@ -185,43 +187,43 @@ void MainFrame::on_sprite(wxCommandEvent& event)
     }
 }
 
-void MainFrame::render(const model::Pokemon& p)
+void MainFrame::render(const model::Pokemon& pokemon)
 {
     search_box_->Enable();
-    current_id_ = p.id;
+    current_id_ = pokemon.id;
 
     std::ostringstream name;
-    name << "#" << p.id << "  ";
-    if (!p.name.empty())
+    name << "#" << pokemon.id << "  ";
+    if (!pokemon.name.empty())
     {
-        name << static_cast<char>(std::toupper(static_cast<unsigned char>(p.name.front())))
-             << p.name.substr(1);
+        name << static_cast<char>(std::toupper(static_cast<unsigned char>(pokemon.name.front())))
+             << pokemon.name.substr(1);
     }
     title_->SetLabel(wxString::FromUTF8(name.str()));
 
-    std::ostringstream det;
-    det << "Types: ";
-    for (std::size_t i = 0; i < p.types.size(); ++i)
+    std::ostringstream details;
+    details << "Types: ";
+    for (std::size_t i = 0; i < pokemon.types.size(); ++i)
     {
-        det << (i ? " / " : "") << p.types[i];
+        details << (i ? " / " : "") << pokemon.types[i];
     }
-    det << "\nHeight: " << (p.height / 10.0) << " m"
-        << "\nWeight: " << (p.weight / 10.0) << " kg";
-    if (!p.abilities.empty())
+    details << "\nHeight: " << (pokemon.height / 10.0) << " m"
+            << "\nWeight: " << (pokemon.weight / 10.0) << " kg";
+    if (!pokemon.abilities.empty())
     {
-        det << "\nAbilities: ";
-        for (std::size_t i = 0; i < p.abilities.size(); ++i)
+        details << "\nAbilities: ";
+        for (std::size_t i = 0; i < pokemon.abilities.size(); ++i)
         {
-            det << (i ? ", " : "") << p.abilities[i];
+            details << (i ? ", " : "") << pokemon.abilities[i];
         }
     }
-    det << "\n\nBase stats:";
-    for (const auto& s : p.stats)
+    details << "\n\nBase stats:";
+    for (const auto& stat : pokemon.stats)
     {
-        det << "\n  " << s.name << ": " << s.value;
+        details << "\n  " << stat.name << ": " << stat.value;
     }
 
-    details_->SetLabel(wxString::FromUTF8(det.str()));
+    details_->SetLabel(wxString::FromUTF8(details.str()));
 }
 
 void MainFrame::show_error(const wxString& message)

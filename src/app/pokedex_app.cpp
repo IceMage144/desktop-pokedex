@@ -13,8 +13,6 @@ public:
     bool OnInit() override
     {
         SetAppName("desktop-pokedex");
-        // Without this, wxImage can't decode PNG/JPEG and you get
-        // "No image handler for type 15 (PNG) defined".
         wxInitAllImageHandlers();
         auto* frame = new ui::MainFrame();
         frame->Show(true);

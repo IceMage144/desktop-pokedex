@@ -49,25 +49,25 @@ std::optional<std::string> PokeApiClient::get_url(const std::string& url) const
 
 std::optional<std::string> PokeApiClient::perform(const std::string& url) const
 {
-    CURL* easy = curl_easy_init();
-    if (!easy)
+    CURL* curl_easy_handle = curl_easy_init();
+    if (!curl_easy_handle)
     {
         return std::nullopt;
     }
 
     std::string body;
 
-    curl_easy_setopt(easy, CURLOPT_URL, url.c_str());
-    curl_easy_setopt(easy, CURLOPT_WRITEFUNCTION, write_cb);
-    curl_easy_setopt(easy, CURLOPT_WRITEDATA, &body);
-    curl_easy_setopt(easy, CURLOPT_TIMEOUT_MS, timeout_ms_);
-    curl_easy_setopt(easy, CURLOPT_FOLLOWLOCATION, 1L);
-    curl_easy_setopt(easy, CURLOPT_USERAGENT, "desktop-pokedex/0.1");
+    curl_easy_setopt(curl_easy_handle, CURLOPT_URL, url.c_str());
+    curl_easy_setopt(curl_easy_handle, CURLOPT_WRITEFUNCTION, write_cb);
+    curl_easy_setopt(curl_easy_handle, CURLOPT_WRITEDATA, &body);
+    curl_easy_setopt(curl_easy_handle, CURLOPT_TIMEOUT_MS, timeout_ms_);
+    curl_easy_setopt(curl_easy_handle, CURLOPT_FOLLOWLOCATION, 1L);
+    curl_easy_setopt(curl_easy_handle, CURLOPT_USERAGENT, "desktop-pokedex/0.1");
 
-    const CURLcode res = curl_easy_perform(easy);
+    const CURLcode res = curl_easy_perform(curl_easy_handle);
     long http_code = 0;
-    curl_easy_getinfo(easy, CURLINFO_RESPONSE_CODE, &http_code);
-    curl_easy_cleanup(easy);
+    curl_easy_getinfo(curl_easy_handle, CURLINFO_RESPONSE_CODE, &http_code);
+    curl_easy_cleanup(curl_easy_handle);
 
     if (res != CURLE_OK || http_code != 200)
     {
