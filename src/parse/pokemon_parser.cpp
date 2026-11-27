@@ -1,24 +1,11 @@
-#include "parse/pokemon_parser.hpp"
-
+#include <utility>
 #include <rapidjson/document.h>
+
+#include "parse/json_utils.hpp"
+#include "parse/pokemon_parser.hpp"
 
 namespace pokedex::parse
 {
-
-namespace
-{
-
-std::string name_after_slash(const rapidjson::Value& named_entry)
-{
-    // PokéAPI names are objects like { "name": "bulbasaur", "url": "..." }.
-    if (named_entry.HasMember("name") && named_entry["name"].IsString())
-    {
-        return named_entry["name"].GetString();
-    }
-    return {};
-}
-
-}  // namespace
 
 std::optional<model::Pokemon> parse_pokemon(const std::string& json)
 {
@@ -30,68 +17,67 @@ std::optional<model::Pokemon> parse_pokemon(const std::string& json)
     }
 
     model::Pokemon p;
-    if (doc.HasMember("id") && doc["id"].IsInt())
+    if (auto id = get_int(doc, "id"))
     {
-        p.id = doc["id"].GetInt();
+        p.id = *id;
     }
-    if (doc.HasMember("name") && doc["name"].IsString())
+    if (auto name = get_string(doc, "name"))
     {
-        p.name = doc["name"].GetString();
+        p.name = std::move(*name);
     }
-    if (doc.HasMember("height") && doc["height"].IsInt())
+    if (auto height = get_int(doc, "height"))
     {
-        p.height = doc["height"].GetInt();
+        p.height = *height;
     }
-    if (doc.HasMember("weight") && doc["weight"].IsInt())
+    if (auto weight = get_int(doc, "weight"))
     {
-        p.weight = doc["weight"].GetInt();
+        p.weight = *weight;
     }
 
-    if (doc.HasMember("types") && doc["types"].IsArray())
+    if (const auto* types = get_array(doc, "types"))
     {
-        for (const auto& t : doc["types"].GetArray())
+        for (const auto& t : types->GetArray())
         {
-            if (t.HasMember("type"))
+            if (auto name = get_string(get_object(t, "type"), "name"))
             {
-                p.types.push_back(name_after_slash(t["type"]));
+                p.types.push_back(std::move(*name));
             }
         }
     }
 
-    if (doc.HasMember("abilities") && doc["abilities"].IsArray())
+    if (const auto* abilities = get_array(doc, "abilities"))
     {
-        for (const auto& a : doc["abilities"].GetArray())
+        for (const auto& a : abilities->GetArray())
         {
-            if (a.HasMember("ability"))
+            if (auto name = get_string(get_object(a, "ability"), "name"))
             {
-                p.abilities.push_back(name_after_slash(a["ability"]));
+                p.abilities.push_back(std::move(*name));
             }
         }
     }
 
-    if (doc.HasMember("stats") && doc["stats"].IsArray())
+    if (const auto* stats = get_array(doc, "stats"))
     {
-        for (const auto& s : doc["stats"].GetArray())
+        for (const auto& s : stats->GetArray())
         {
             model::Stat stat;
-            if (s.HasMember("base_stat") && s["base_stat"].IsInt())
+            if (auto base_stat = get_int(s, "base_stat"))
             {
-                stat.value = s["base_stat"].GetInt();
+                stat.value = *base_stat;
             }
-            if (s.HasMember("stat"))
+            if (auto name = get_string(get_object(s, "stat"), "name"))
             {
-                stat.name = name_after_slash(s["stat"]);
+                stat.name = std::move(*name);
             }
             p.stats.push_back(std::move(stat));
         }
     }
 
-    if (doc.HasMember("sprites") && doc["sprites"].IsObject())
+    if (const auto* sprites = get_object(doc, "sprites"))
     {
-        const auto& sprites = doc["sprites"];
-        if (sprites.HasMember("front_default") && sprites["front_default"].IsString())
+        if (auto url = get_string(*sprites, "front_default"))
         {
-            p.sprite_url = sprites["front_default"].GetString();
+            p.sprite_url = std::move(*url);
         }
     }
 
