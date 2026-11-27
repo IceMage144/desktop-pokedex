@@ -1,6 +1,6 @@
 # Desktop Pokédex
 
-A native desktop Pokédex application written in **C++**. Browse Pokémon, search by name or ID, and view stats, types, and sprites — all powered by live data from [PokéAPI](https://pokeapi.co).
+A native desktop Pokédex application written in **C++**. Browse Pokémon, search by name or ID, and view stats, types, and sprites — all powered by [PokéAPI](https://pokeapi.co).
 
 <p>
   <img alt="C++" src="https://img.shields.io/badge/C%2B%2B-17-blue?logo=cplusplus&logoColor=white">
@@ -33,19 +33,14 @@ A native desktop Pokédex application written in **C++**. Browse Pokémon, searc
 ## Overview
 
 Desktop Pokédex is a cross-platform desktop application that fetches and displays
-Pokémon data on demand. Rather than shipping a static database, it queries the
-[PokéAPI](https://pokeapi.co) REST API over HTTPS, parses the JSON responses,
-and renders everything in a native wxWidgets UI — no Electron, no webview, just
-a compiled native binary.
+Pokémon data on demand. It queries the [PokéAPI](https://pokeapi.co) REST API over
+HTTPS, parses the JSON responses, and renders everything in a native wxWidgets UI.
 
 ## Features
 
 - 🔍 **Search by name or National Pokédex number** with instant feedback
 - 📇 **Pokémon detail view**: types, base stats, height, weight, abilities
-- 🖼️ **Animated sprites** fetched and rendered from PokéAPI
 - 📄 **Paginated browsing** of the full Pokédex
-- ⚡ **Async HTTP requests** so the UI never blocks
-- 🌙 Lightweight, fast startup, small memory footprint
 - 🖥️ Cross-platform: Windows, Linux, macOS
 
 ## Tech Stack
@@ -62,38 +57,28 @@ a compiled native binary.
 
 Make sure the following are installed before building:
 
-- **CMake** ≥ 3.16 — on Windows: `winget install Kitware.CMake` (restart your
-  terminal afterwards so the updated `PATH` takes effect)
+- **CMake** ≥ 3.16
 - A **C++17-capable compiler** (MSVC 2019+ — install the *Desktop development
   with C++* workload via the Visual Studio Installer — GCC 9+, or Clang 10+)
 - **wxWidgets** ≥ 3.2
 - **libcurl** ≥ 7.80 (built with OpenSSL or your platform's TLS backend)
-- **RapidJSON** ≥ 1.1.0 (header-only)
+- **RapidJSON** ≥ 1.1.0
 
 ### Installing dependencies
 
 #### Windows
 
-This repository uses **vcpkg manifest mode**: dependencies are declared in
-[`vcpkg.json`](vcpkg.json) at the project root. That means you should **not**
-pass package names to `vcpkg install` — in manifest mode that form is disabled.
-Instead, set up vcpkg once:
+Set up vcpkg:
 
 ```powershell
 git clone https://github.com/microsoft/vcpkg "$env:USERPROFILE\vcpkg"
 & "$env:USERPROFILE\vcpkg\bootstrap-vcpkg.bat"
-setx VCPKG_ROOT "$env:USERPROFILE\vcpkg"   # then restart the terminal
+setx VCPKG_ROOT "$env:USERPROFILE\vcpkg"
+# then restart the terminal
 ```
 
-`wxwidgets`, `curl[ssl]` and `rapidjson` are then resolved and built
-automatically during the CMake configure step (see [Build](#build)) — no manual
-`vcpkg install` needed.
-
-> **Alternative:** if you prefer the classic manual install, run
-> `vcpkg install wxwidgets curl rapidjson` from a directory that has no
-> `vcpkg.json` in it or any of its parents (or set
-> `$env:VCPKG_MANIFEST_MODE = "off"`), and point CMake at the installed
-> packages as usual.
+Dependencies are then resolved and built automatically during the CMake
+configure step (see [Build](#build)).
 
 #### Linux (Debian/Ubuntu)
 
@@ -135,8 +120,7 @@ cmake --build build --config Release
 ```
 
 > Requires the VS **Desktop development with C++** workload (MSVC + Windows
-> SDK). If configure fails with `assert.h: No such file or directory`, the
-> Windows SDK is missing — add it via the Visual Studio Installer.
+> SDK).
 
 **Generic (Linux/macOS):**
 
@@ -211,7 +195,7 @@ Contributions are welcome! Please:
 3. Add or update tests where applicable.
 4. Ensure the project builds cleanly and all tests pass.
 5. Commit with [conventional commits](https://www.conventionalcommits.org)
-   (`feat:`, `fix:`, `docs:`, …) and open a pull request.
+   (`feat:`, `fix:`, `docs:`, ...) and open a pull request.
 
 Please open an issue first for major changes so we can coordinate.
 
@@ -224,7 +208,8 @@ Distributed under the **MIT License**. See [LICENSE](LICENSE) for more informati
 - [PokéAPI](https://pokeapi.co) — Naylor (pokeapi) and contributors, for the free
   and open Pokémon data REST API.
 - [wxWidgets](https://wxwidgets.org) community
-- [curl](https://curl.se) and [RapidJSON](https://github.com/Tencent/rapidjson) authors
+- [curl](https://curl.se) authors
+- [RapidJSON](https://github.com/Tencent/rapidjson) authors
 - Pokémon and all related marks are © Nintendo / Creatures Inc. / GAME FREAK inc.
   This project is a fan-made educational tool and is not affiliated with or
   endorsed by Nintendo.

@@ -2,7 +2,7 @@
   "name": "desktop-pokedex",
   "version-string": "0.1.0",
   "description": "Native desktop Pokédex powered by PokéAPI",
-  "homepage": "https://github.com/<your-username>/desktop-pokedex",
+  "homepage": "https://github.com/icemage144/desktop-pokedex",
   "license": "MIT",
   "dependencies": [
     {
