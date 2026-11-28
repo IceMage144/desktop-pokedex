@@ -8,7 +8,8 @@ namespace pokedex::api
 {
 
 /// Thin libcurl wrapper. Synchronous fetch; run from a worker thread to keep
-/// the wxWidgets UI loop free (see ui::MainFrame for the async plumbing).
+/// the wxWidgets UI loop free (see service::PokedexService for the async
+/// plumbing).
 class PokeApiClient
 {
 public:

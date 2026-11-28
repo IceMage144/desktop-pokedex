@@ -4,36 +4,19 @@
 #include <wx/sizer.h>
 #include <wx/statline.h>
 
-#include <algorithm>
 #include <cctype>
 #include <memory>
 #include <sstream>
-#include <thread>
 
 #include "parse/pokemon_parser.hpp"
+#include "parse/version_parser.hpp"
 
 namespace pokedex::ui
 {
 
-namespace
-{
-
-wxDECLARE_EVENT(EVT_POKE_RESULT, wxCommandEvent);
-wxDEFINE_EVENT(EVT_POKE_RESULT, wxCommandEvent);
-
-wxDECLARE_EVENT(EVT_SPRITE_READY, wxCommandEvent);
-wxDEFINE_EVENT(EVT_SPRITE_READY, wxCommandEvent);
-
-enum ResultKind
-{
-    kOk = 1,
-    kNotFound = 2
-};
-
-}  // namespace
-
 MainFrame::MainFrame()
-    : wxFrame(nullptr, wxID_ANY, L"Desktop Pokédex", wxDefaultPosition, wxSize(560, 640))
+    : wxFrame(nullptr, wxID_ANY, L"Desktop Pokédex", wxDefaultPosition, wxSize(560, 640)),
+      service_(this)
 {
     auto* panel = new wxPanel(this);
     auto* vbox = new wxBoxSizer(wxVERTICAL);
@@ -44,8 +27,11 @@ MainFrame::MainFrame()
                                  wxDefaultSize, wxTE_PROCESS_ENTER);
     prev_btn_ = new wxButton(panel, wxID_BACKWARD, L"\u25C0");  // ◀
     next_btn_ = new wxButton(panel, wxID_FORWARD, L"\u25B6");   // ▶
+    version_choice_ = new wxChoice(panel, wxID_ANY);
+    version_choice_->SetToolTip("PokéAPI version group");
     hbox->Add(prev_btn_, 0, wxRIGHT, 4);
     hbox->Add(search_box_, 1, wxRIGHT, 4);
+    hbox->Add(version_choice_, 0, wxRIGHT, 4);
     hbox->Add(next_btn_, 0);
     vbox->Add(hbox, 0, wxEXPAND | wxALL, 10);
 
@@ -79,15 +65,51 @@ MainFrame::MainFrame()
         {
             load_by_query(wxString::Format("%d", current_id_ + 1));
         });
-    Bind(EVT_POKE_RESULT, &MainFrame::on_result, this);
-    Bind(EVT_SPRITE_READY, &MainFrame::on_sprite, this);
+    Bind(service::EVT_POKE_RESULT, &MainFrame::on_result, this);
+    Bind(service::EVT_SPRITE_READY, &MainFrame::on_sprite, this);
+    Bind(service::EVT_VERSION_GROUPS_READY, &MainFrame::on_version_groups, this);
 
+    service_.fetch_version_groups();
     load_by_query("1");
 }
 
-MainFrame::~MainFrame()
+MainFrame::~MainFrame() = default;
+
+wxString MainFrame::selected_version_group() const
 {
-    shutting_down_ = true;
+    if (!version_choice_ || version_choice_->GetSelection() == wxNOT_FOUND)
+    {
+        return {};
+    }
+    return version_choice_->GetStringSelection();
+}
+
+void MainFrame::on_version_groups(wxCommandEvent& event)
+{
+    if (event.GetString().empty())
+    {
+        wxLogWarning("Failed to fetch PokéAPI version groups.");
+        return;
+    }
+
+    // Keep std::string explicit (see on_result for why).
+    const std::string json = event.GetString().ToUTF8().data();
+    version_group_names_ = parse::parse_version_group_names(json);
+    if (version_group_names_.empty())
+    {
+        wxLogWarning("Failed to parse PokéAPI version-group response.");
+        return;
+    }
+
+    wxArrayString items;
+    items.reserve(version_group_names_.size());
+    for (const auto& name : version_group_names_)
+    {
+        items.push_back(wxString::FromUTF8(name));
+    }
+    version_choice_->Set(items);
+    version_choice_->SetSelection(0);
+    version_choice_->GetParent()->Layout();
 }
 
 void MainFrame::on_search(wxCommandEvent&)
@@ -108,28 +130,12 @@ void MainFrame::load_by_query(const wxString& query)
     details_->SetLabel("");
     sprite_->SetBitmap(wxNullBitmap);
 
-    // Fetch off-thread; the reply is marshalled back via wxQueueEvent.
-    std::thread worker([this, trimmed_query]
-    {
-        auto body = client_.get("/pokemon/" + trimmed_query);
-        if (shutting_down_)
-        {
-            return;
-        }
-        auto* event = new wxCommandEvent(EVT_POKE_RESULT, GetId());
-        event->SetInt(body ? kOk : kNotFound);
-        if (body)
-        {
-            event->SetString(wxString::FromUTF8(body->c_str()));
-        }
-        wxQueueEvent(this, event);
-    });
-    worker.detach();
+    service_.fetch_pokemon(trimmed_query);
 }
 
 void MainFrame::on_result(wxCommandEvent& event)
 {
-    if (event.GetInt() != kOk)
+    if (event.GetInt() != service::kOk)
     {
         show_error(L"Pokémon not found: " + search_box_->GetValue());
         return;
@@ -147,22 +153,9 @@ void MainFrame::on_result(wxCommandEvent& event)
 
     render(*pokemon);
 
-    // Fetch the sprite image on a second worker thread.
     if (!pokemon->sprite_url.empty())
     {
-        const std::string url = pokemon->sprite_url;
-        std::thread sprite_worker([this, url]
-        {
-            auto bytes = client_.get_url(url);
-            if (shutting_down_ || !bytes)
-            {
-                return;
-            }
-            auto* event = new wxCommandEvent(EVT_SPRITE_READY, GetId());
-            event->SetClientData(new std::string(std::move(*bytes)));
-            wxQueueEvent(this, event);
-        });
-        sprite_worker.detach();
+        service_.fetch_sprite(pokemon->sprite_url);
     }
 }
 
@@ -187,20 +180,20 @@ void MainFrame::on_sprite(wxCommandEvent& event)
     }
 }
 
-void MainFrame::render(const model::Pokemon& pokemon)
+std::string MainFrame::format_title(const model::Pokemon& pokemon)
 {
-    search_box_->Enable();
-    current_id_ = pokemon.id;
-
-    std::ostringstream name;
-    name << "#" << pokemon.id << "  ";
+    std::ostringstream title;
+    title << "#" << pokemon.id << "  ";
     if (!pokemon.name.empty())
     {
-        name << static_cast<char>(std::toupper(static_cast<unsigned char>(pokemon.name.front())))
-             << pokemon.name.substr(1);
+        title << static_cast<char>(std::toupper(static_cast<unsigned char>(pokemon.name.front())))
+              << pokemon.name.substr(1);
     }
-    title_->SetLabel(wxString::FromUTF8(name.str()));
+    return title.str();
+}
 
+std::string MainFrame::format_details(const model::Pokemon& pokemon)
+{
     std::ostringstream details;
     details << "Types: ";
     for (std::size_t i = 0; i < pokemon.types.size(); ++i)
@@ -222,8 +215,15 @@ void MainFrame::render(const model::Pokemon& pokemon)
     {
         details << "\n  " << stat.name << ": " << stat.value;
     }
+    return details.str();
+}
 
-    details_->SetLabel(wxString::FromUTF8(details.str()));
+void MainFrame::render(const model::Pokemon& pokemon)
+{
+    search_box_->Enable();
+    current_id_ = pokemon.id;
+    title_->SetLabel(wxString::FromUTF8(format_title(pokemon)));
+    details_->SetLabel(wxString::FromUTF8(format_details(pokemon)));
 }
 
 void MainFrame::show_error(const wxString& message)
