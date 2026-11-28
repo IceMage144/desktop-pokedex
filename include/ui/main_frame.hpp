@@ -1,6 +1,7 @@
 #pragma once
 
 #include <wx/wx.h>
+#include <wx/listctrl.h>
 
 #include <string>
 #include <vector>
@@ -35,6 +36,14 @@ private:
     void render(const model::Pokemon& pokemon);
     void show_error(const wxString& message);
 
+    /// Rebuild the level-up move table from the moves of the displayed Pokémon,
+    /// keeping only those learned via "level-up" in the selected version group,
+    /// ordered by ascending level.
+    void refresh_moves_table();
+
+    /// Force a full, immediate repaint of the move table.
+    void repaint_moves_table();
+
     /// Presentation-string builders used by render().
     static std::string format_title(const model::Pokemon& pokemon);
     static std::string format_details(const model::Pokemon& pokemon);
@@ -48,10 +57,16 @@ private:
     /// Version-group names fetched from /version-group?limit=1000 at startup.
     std::vector<std::string> version_group_names_;
 
+    /// Every move entry of the Pokémon currently displayed, across all version
+    /// groups and learn methods; the table filters them on demand.
+    std::vector<model::Move> displayed_moves_;
+
     wxTextCtrl* search_box_ = nullptr;
     wxChoice* version_choice_ = nullptr;  // lists version groups
     wxStaticText* title_ = nullptr;
     wxStaticText* details_ = nullptr;
+    wxStaticText* moves_label_ = nullptr;
+    wxListCtrl* moves_table_ = nullptr;
     wxStaticBitmap* sprite_ = nullptr;
     wxButton* prev_btn_ = nullptr;
     wxButton* next_btn_ = nullptr;

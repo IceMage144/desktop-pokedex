@@ -4,6 +4,7 @@
 #include <wx/sizer.h>
 #include <wx/statline.h>
 
+#include <algorithm>
 #include <cctype>
 #include <memory>
 #include <sstream>
@@ -49,11 +50,29 @@ MainFrame::MainFrame()
 
     // --- Details ------------------------------------------------------------
     details_ = new wxStaticText(panel, wxID_ANY, "");
-    vbox->Add(details_, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 12);
+    vbox->Add(details_, 0, wxEXPAND | wxLEFT | wxRIGHT, 12);
+
+    // --- Level-up moves table -------------------------------------------------
+    moves_label_ = new wxStaticText(panel, wxID_ANY, "Level-up moves:");
+    moves_label_->SetFont(moves_label_->GetFont().Bold());
+    vbox->Add(moves_label_, 0, wxLEFT | wxRIGHT | wxTOP, 12);
+
+    moves_table_ = new wxListCtrl(panel, wxID_ANY, wxDefaultPosition, wxDefaultSize,
+                                  wxLC_REPORT | wxLC_SINGLE_SEL);
+    // A non-zero minimum keeps the first layout pass from populating a
+    // degenerate (empty) client area, which is where the stale pixels come from.
+    moves_table_->SetMinSize(wxSize(240, 160));
+    moves_table_->InsertColumn(0, "Level", wxLIST_FORMAT_LEFT, 70);
+    moves_table_->InsertColumn(1, "Move", wxLIST_FORMAT_LEFT, 220);
+    vbox->Add(moves_table_, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM | wxTOP, 12);
 
     panel->SetSizerAndFit(vbox);
 
     search_box_->Bind(wxEVT_TEXT_ENTER, &MainFrame::on_search, this);
+    version_choice_->Bind(wxEVT_CHOICE, [this](wxCommandEvent&)
+        {
+            refresh_moves_table();
+        });
     prev_btn_->Bind(wxEVT_BUTTON, [this](wxCommandEvent&)
         {
             if (current_id_ > 1)
@@ -110,6 +129,9 @@ void MainFrame::on_version_groups(wxCommandEvent& event)
     version_choice_->Set(items);
     version_choice_->SetSelection(0);
     version_choice_->GetParent()->Layout();
+    // SetSelection does not emit wxEVT_CHOICE, so populate the table directly:
+    // a Pokémon may already be displayed from before the list loaded.
+    refresh_moves_table();
 }
 
 void MainFrame::on_search(wxCommandEvent&)
@@ -129,6 +151,8 @@ void MainFrame::load_by_query(const wxString& query)
     title_->SetLabel("Loading...");
     details_->SetLabel("");
     sprite_->SetBitmap(wxNullBitmap);
+    displayed_moves_.clear();
+    moves_table_->DeleteAllItems();
 
     service_.fetch_pokemon(trimmed_query);
 }
@@ -177,6 +201,9 @@ void MainFrame::on_sprite(wxCommandEvent& event)
         // below the sprite are pushed down instead of overlapping it.
         sprite_->GetParent()->Layout();
         Layout();
+        // That refit moves and resizes the move table, so force a clean
+        // repaint: otherwise its old, un-erased pixels stay on screen.
+        repaint_moves_table();
     }
 }
 
@@ -224,6 +251,65 @@ void MainFrame::render(const model::Pokemon& pokemon)
     current_id_ = pokemon.id;
     title_->SetLabel(wxString::FromUTF8(format_title(pokemon)));
     details_->SetLabel(wxString::FromUTF8(format_details(pokemon)));
+    // Relayout before filling the table: the details label changed height, so
+    // the table must get its final geometry while it is still empty, otherwise
+    // the first rows are drawn against the previous, now stale, background.
+    details_->GetParent()->Layout();
+    Layout();
+
+    displayed_moves_ = pokemon.moves;
+    refresh_moves_table();
+}
+
+void MainFrame::refresh_moves_table()
+{
+    // Freeze the native control while the rows are swapped: inserting and
+    // deleting items one by one lets SysListView32 repaint only the regions it
+    // knows about, which leaves stale pixels ("gibberish") over cells that are
+    // only corrected once a hover forces a full repaint.
+    moves_table_->Freeze();
+    moves_table_->DeleteAllItems();
+
+    // Keep only the level-up moves of the selected version group.
+    const std::string version_group = selected_version_group().ToUTF8().data();
+    std::vector<const model::Move*> level_up_moves;
+    for (const auto& move : displayed_moves_)
+    {
+        if (move.learn_method == "level-up" && move.version_group == version_group)
+        {
+            level_up_moves.push_back(&move);
+        }
+    }
+
+    std::stable_sort(level_up_moves.begin(), level_up_moves.end(),
+        [](const model::Move* a, const model::Move* b)
+        {
+            return a->level < b->level;
+        });
+
+    for (const auto* move : level_up_moves)
+    {
+        const long row = moves_table_->InsertItem(moves_table_->GetItemCount(),
+                                                  wxString::Format("%d", move->level));
+        moves_table_->SetItem(row, 1, wxString::FromUTF8(move->name));
+    }
+
+    // Size the move column to its content; with no rows fall back to the
+    // header width so wxLIST_AUTOSIZE does not collapse the column to zero.
+    moves_table_->SetColumnWidth(1, level_up_moves.empty()
+                                        ? wxLIST_AUTOSIZE_USEHEADER
+                                        : wxLIST_AUTOSIZE);
+    moves_table_->Thaw();
+    repaint_moves_table();
+}
+
+void MainFrame::repaint_moves_table()
+{
+    // Full, synchronous repaint: the table is resized by the surrounding
+    // layout passes (notably when the sprite arrives after the initial fit),
+    // and the native list control does not always erase its old background.
+    moves_table_->Refresh();
+    moves_table_->Update();
 }
 
 void MainFrame::show_error(const wxString& message)
@@ -231,6 +317,8 @@ void MainFrame::show_error(const wxString& message)
     search_box_->Enable();
     title_->SetLabel("Not found");
     details_->SetLabel("");
+    displayed_moves_.clear();
+    moves_table_->DeleteAllItems();
     wxLogWarning(message);
 }
 

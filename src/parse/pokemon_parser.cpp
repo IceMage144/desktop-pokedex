@@ -73,6 +73,40 @@ std::optional<model::Pokemon> parse_pokemon(const std::string& json)
         }
     }
 
+    if (const auto* moves = get_array(doc, "moves"))
+    {
+        for (const auto& move_entry : moves->GetArray())
+        {
+            auto move_name = get_string(get_object(move_entry, "move"), "name");
+            const auto* details = get_array(move_entry, "version_group_details");
+            if (!move_name || !details)
+            {
+                continue;
+            }
+
+            // One model::Move per version-group/learn-method combination; all
+            // of them are kept so the UI can filter without re-parsing.
+            for (const auto& detail : details->GetArray())
+            {
+                model::Move move;
+                move.name = *move_name;
+                if (auto group = get_string(get_object(detail, "version_group"), "name"))
+                {
+                    move.version_group = std::move(*group);
+                }
+                if (auto method = get_string(get_object(detail, "move_learn_method"), "name"))
+                {
+                    move.learn_method = std::move(*method);
+                }
+                if (auto level = get_int(detail, "level_learned_at"))
+                {
+                    move.level = *level;
+                }
+                pokemon.moves.push_back(std::move(move));
+            }
+        }
+    }
+
     if (const auto* sprites = get_object(doc, "sprites"))
     {
         if (auto url = get_string(*sprites, "front_default"))
