@@ -1,5 +1,6 @@
 #pragma once
 
+#include <wx/notebook.h>
 #include <wx/wx.h>
 #include <wx/listctrl.h>
 
@@ -12,7 +13,8 @@
 namespace pokedex::ui
 {
 
-/// Main application window: search box, sprite, and detail panel.
+/// Main application window: search box, title and sprite above an
+/// Overview/Moves notebook, so tab switches never touch the header.
 /// HTTP is delegated to service::PokedexService, which marshalls replies
 /// back to the UI thread via wxQueueEvent.
 class MainFrame : public wxFrame
@@ -63,6 +65,7 @@ private:
 
     wxTextCtrl* search_box_ = nullptr;
     wxChoice* version_choice_ = nullptr;  // lists version groups
+    wxNotebook* notebook_ = nullptr;      // Overview / Moves pages
     wxStaticText* title_ = nullptr;
     wxStaticText* details_ = nullptr;
     wxStaticText* moves_label_ = nullptr;

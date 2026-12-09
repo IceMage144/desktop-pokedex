@@ -1,6 +1,7 @@
 #include "ui/main_frame.hpp"
 
 #include <wx/mstream.h>
+#include <wx/notebook.h>
 #include <wx/sizer.h>
 #include <wx/statline.h>
 
@@ -46,29 +47,54 @@ MainFrame::MainFrame()
     sprite_ = new wxStaticBitmap(panel, wxID_ANY, wxNullBitmap);
     vbox->Add(sprite_, 0, wxALIGN_CENTER | wxBOTTOM, 10);
 
-    vbox->Add(new wxStaticLine(panel), 0, wxEXPAND | wxBOTTOM, 10);
+    vbox->Add(new wxStaticLine(panel), 0, wxEXPAND | wxBOTTOM, 4);
 
-    // --- Details ------------------------------------------------------------
-    details_ = new wxStaticText(panel, wxID_ANY, "");
-    vbox->Add(details_, 0, wxEXPAND | wxLEFT | wxRIGHT, 12);
+    // --- Tabs: Overview / Moves ---------------------------------------------
+    // The title and sprite live above the notebook, so switching tabs never
+    // touches them; only the details text and the moves table swap.
+    notebook_ = new wxNotebook(panel, wxID_ANY);
 
-    // --- Level-up moves table -------------------------------------------------
-    moves_label_ = new wxStaticText(panel, wxID_ANY, "Level-up moves:");
+    auto* overview_page = new wxPanel(notebook_);
+    details_ = new wxStaticText(overview_page, wxID_ANY, "");
+    {
+        auto* page_box = new wxBoxSizer(wxVERTICAL);
+        page_box->Add(details_, 1, wxEXPAND | wxALL, 12);
+        overview_page->SetSizer(page_box);
+    }
+
+    auto* moves_page = new wxPanel(notebook_);
+    moves_label_ = new wxStaticText(moves_page, wxID_ANY, "Level-up moves:");
     moves_label_->SetFont(moves_label_->GetFont().Bold());
-    vbox->Add(moves_label_, 0, wxLEFT | wxRIGHT | wxTOP, 12);
-
-    moves_table_ = new wxListCtrl(panel, wxID_ANY, wxDefaultPosition, wxDefaultSize,
+    moves_table_ = new wxListCtrl(moves_page, wxID_ANY, wxDefaultPosition, wxDefaultSize,
                                   wxLC_REPORT | wxLC_SINGLE_SEL);
     // A non-zero minimum keeps the first layout pass from populating a
     // degenerate (empty) client area, which is where the stale pixels come from.
     moves_table_->SetMinSize(wxSize(240, 160));
     moves_table_->InsertColumn(0, "Level", wxLIST_FORMAT_LEFT, 70);
     moves_table_->InsertColumn(1, "Move", wxLIST_FORMAT_LEFT, 220);
-    vbox->Add(moves_table_, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM | wxTOP, 12);
+    {
+        auto* page_box = new wxBoxSizer(wxVERTICAL);
+        page_box->Add(moves_label_, 0, wxLEFT | wxRIGHT | wxTOP, 12);
+        page_box->Add(moves_table_, 1, wxEXPAND | wxALL, 12);
+        moves_page->SetSizer(page_box);
+    }
+
+    notebook_->AddPage(overview_page, "Overview");
+    notebook_->AddPage(moves_page, "Moves");
+    vbox->Add(notebook_, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 10);
 
     panel->SetSizerAndFit(vbox);
 
     search_box_->Bind(wxEVT_TEXT_ENTER, &MainFrame::on_search, this);
+    notebook_->Bind(wxEVT_NOTEBOOK_PAGE_CHANGED, [this](wxBookCtrlEvent& event)
+        {
+            // The Moves page is hidden while Overview is shown; the native
+            // list control may keep stale pixels until forced to repaint.
+            if (event.GetSelection() == 1)
+            {
+                repaint_moves_table();
+            }
+        });
     version_choice_->Bind(wxEVT_CHOICE, [this](wxCommandEvent&)
         {
             refresh_moves_table();
