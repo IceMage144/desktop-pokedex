@@ -20,70 +20,20 @@ MainFrame::MainFrame()
     : wxFrame(nullptr, wxID_ANY, L"Desktop Pokédex", wxDefaultPosition, wxSize(560, 640)),
       service_(this)
 {
-    auto* panel = new wxPanel(this);
+    panel_ = new wxPanel(this);
     auto* vbox = new wxBoxSizer(wxVERTICAL);
 
-    // --- Search row ---------------------------------------------------------
-    auto* hbox = new wxBoxSizer(wxHORIZONTAL);
-    search_box_ = new wxTextCtrl(panel, wxID_ANY, "1", wxDefaultPosition,
-                                 wxDefaultSize, wxTE_PROCESS_ENTER);
-    prev_btn_ = new wxButton(panel, wxID_BACKWARD, L"\u25C0");  // ◀
-    next_btn_ = new wxButton(panel, wxID_FORWARD, L"\u25B6");   // ▶
-    version_choice_ = new wxChoice(panel, wxID_ANY);
-    version_choice_->SetToolTip("PokéAPI version group");
-    hbox->Add(prev_btn_, 0, wxRIGHT, 4);
-    hbox->Add(search_box_, 1, wxRIGHT, 4);
-    hbox->Add(version_choice_, 0, wxRIGHT, 4);
-    hbox->Add(next_btn_, 0);
-    vbox->Add(hbox, 0, wxEXPAND | wxALL, 10);
+    create_search_row(vbox);
+    create_header(vbox);
 
-    // --- Title --------------------------------------------------------------
-    title_ = new wxStaticText(panel, wxID_ANY, "Loading...",
-                              wxDefaultPosition, wxDefaultSize, wxALIGN_CENTER_HORIZONTAL);
-    title_->SetFont(title_->GetFont().Bold().Scaled(1.4f));
-    vbox->Add(title_, 0, wxALIGN_CENTER | wxBOTTOM, 8);
-
-    // --- Sprite -------------------------------------------------------------
-    sprite_ = new wxStaticBitmap(panel, wxID_ANY, wxNullBitmap);
-    vbox->Add(sprite_, 0, wxALIGN_CENTER | wxBOTTOM, 10);
-
-    vbox->Add(new wxStaticLine(panel), 0, wxEXPAND | wxBOTTOM, 4);
-
-    // --- Tabs: Overview / Moves ---------------------------------------------
     // The title and sprite live above the notebook, so switching tabs never
     // touches them; only the details text and the moves table swap.
-    notebook_ = new wxNotebook(panel, wxID_ANY);
-
-    auto* overview_page = new wxPanel(notebook_);
-    details_ = new wxStaticText(overview_page, wxID_ANY, "");
-    {
-        auto* page_box = new wxBoxSizer(wxVERTICAL);
-        page_box->Add(details_, 1, wxEXPAND | wxALL, 12);
-        overview_page->SetSizer(page_box);
-    }
-
-    auto* moves_page = new wxPanel(notebook_);
-    moves_label_ = new wxStaticText(moves_page, wxID_ANY, "Level-up moves:");
-    moves_label_->SetFont(moves_label_->GetFont().Bold());
-    moves_table_ = new wxListCtrl(moves_page, wxID_ANY, wxDefaultPosition, wxDefaultSize,
-                                  wxLC_REPORT | wxLC_SINGLE_SEL);
-    // A non-zero minimum keeps the first layout pass from populating a
-    // degenerate (empty) client area, which is where the stale pixels come from.
-    moves_table_->SetMinSize(wxSize(240, 160));
-    moves_table_->InsertColumn(0, "Level", wxLIST_FORMAT_LEFT, 70);
-    moves_table_->InsertColumn(1, "Move", wxLIST_FORMAT_LEFT, 220);
-    {
-        auto* page_box = new wxBoxSizer(wxVERTICAL);
-        page_box->Add(moves_label_, 0, wxLEFT | wxRIGHT | wxTOP, 12);
-        page_box->Add(moves_table_, 1, wxEXPAND | wxALL, 12);
-        moves_page->SetSizer(page_box);
-    }
-
-    notebook_->AddPage(overview_page, "Overview");
-    notebook_->AddPage(moves_page, "Moves");
+    notebook_ = new wxNotebook(panel_, wxID_ANY);
+    create_overview_tab();
+    create_moves_tab();
     vbox->Add(notebook_, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 10);
 
-    panel->SetSizerAndFit(vbox);
+    panel_->SetSizerAndFit(vbox);
 
     search_box_->Bind(wxEVT_TEXT_ENTER, &MainFrame::on_search, this);
     notebook_->Bind(wxEVT_NOTEBOOK_PAGE_CHANGED, [this](wxBookCtrlEvent& event)
@@ -116,6 +66,67 @@ MainFrame::MainFrame()
 
     service_.fetch_version_groups();
     load_by_query("1");
+}
+
+void MainFrame::create_search_row(wxBoxSizer* vbox)
+{
+    auto* hbox = new wxBoxSizer(wxHORIZONTAL);
+    search_box_ = new wxTextCtrl(panel_, wxID_ANY, "1", wxDefaultPosition,
+                                 wxDefaultSize, wxTE_PROCESS_ENTER);
+    prev_btn_ = new wxButton(panel_, wxID_BACKWARD, L"\u25C0");  // ◀
+    next_btn_ = new wxButton(panel_, wxID_FORWARD, L"\u25B6");   // ▶
+    version_choice_ = new wxChoice(panel_, wxID_ANY);
+    version_choice_->SetToolTip("PokéAPI version group");
+    hbox->Add(prev_btn_, 0, wxRIGHT, 4);
+    hbox->Add(search_box_, 1, wxRIGHT, 4);
+    hbox->Add(version_choice_, 0, wxRIGHT, 4);
+    hbox->Add(next_btn_, 0);
+    vbox->Add(hbox, 0, wxEXPAND | wxALL, 10);
+}
+
+void MainFrame::create_header(wxBoxSizer* vbox)
+{
+    title_ = new wxStaticText(panel_, wxID_ANY, "Loading...",
+                              wxDefaultPosition, wxDefaultSize, wxALIGN_CENTER_HORIZONTAL);
+    title_->SetFont(title_->GetFont().Bold().Scaled(1.4f));
+    vbox->Add(title_, 0, wxALIGN_CENTER | wxBOTTOM, 8);
+
+    sprite_ = new wxStaticBitmap(panel_, wxID_ANY, wxNullBitmap);
+    vbox->Add(sprite_, 0, wxALIGN_CENTER | wxBOTTOM, 10);
+
+    vbox->Add(new wxStaticLine(panel_), 0, wxEXPAND | wxBOTTOM, 4);
+}
+
+void MainFrame::create_overview_tab()
+{
+    auto* overview_page = new wxPanel(notebook_);
+    details_ = new wxStaticText(overview_page, wxID_ANY, "");
+    auto* page_box = new wxBoxSizer(wxVERTICAL);
+    page_box->Add(details_, 1, wxEXPAND | wxALL, 12);
+    overview_page->SetSizer(page_box);
+
+    notebook_->AddPage(overview_page, "Overview");
+}
+
+void MainFrame::create_moves_tab()
+{
+    auto* moves_page = new wxPanel(notebook_);
+    moves_label_ = new wxStaticText(moves_page, wxID_ANY, "Level-up moves:");
+    moves_label_->SetFont(moves_label_->GetFont().Bold());
+    moves_table_ = new wxListCtrl(moves_page, wxID_ANY, wxDefaultPosition, wxDefaultSize,
+                                  wxLC_REPORT | wxLC_SINGLE_SEL);
+    // A non-zero minimum keeps the first layout pass from populating a
+    // degenerate (empty) client area, which is where the stale pixels come from.
+    moves_table_->SetMinSize(wxSize(240, 160));
+    moves_table_->InsertColumn(0, "Level", wxLIST_FORMAT_LEFT, 70);
+    moves_table_->InsertColumn(1, "Move", wxLIST_FORMAT_LEFT, 220);
+
+    auto* page_box = new wxBoxSizer(wxVERTICAL);
+    page_box->Add(moves_label_, 0, wxLEFT | wxRIGHT | wxTOP, 12);
+    page_box->Add(moves_table_, 1, wxEXPAND | wxALL, 12);
+    moves_page->SetSizer(page_box);
+
+    notebook_->AddPage(moves_page, "Moves");
 }
 
 MainFrame::~MainFrame() = default;

@@ -30,6 +30,19 @@ public:
     wxString selected_version_group() const;
 
 private:
+    // --- Construction helpers (called from the constructor) ------------------
+    /// Search row: previous/next buttons, search box and version dropdown.
+    void create_search_row(wxBoxSizer* vbox);
+
+    /// Pokémon title and sprite, plus the separator line below them.
+    void create_header(wxBoxSizer* vbox);
+
+    /// Overview notebook page: the details text. Requires notebook_ to exist.
+    void create_overview_tab();
+
+    /// Moves notebook page: the level-up moves table. Requires notebook_.
+    void create_moves_tab();
+
     void on_search(wxCommandEvent& event);
     void on_result(wxCommandEvent& event);
     void on_sprite(wxCommandEvent& event);
@@ -64,6 +77,7 @@ private:
     std::vector<model::Move> displayed_moves_;
 
     wxTextCtrl* search_box_ = nullptr;
+    wxPanel* panel_ = nullptr;            // single child of the frame
     wxChoice* version_choice_ = nullptr;  // lists version groups
     wxNotebook* notebook_ = nullptr;      // Overview / Moves pages
     wxStaticText* title_ = nullptr;
