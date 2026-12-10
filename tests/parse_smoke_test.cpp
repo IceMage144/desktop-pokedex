@@ -1,9 +1,11 @@
-// Focused tests for pokedex::parse::parse_pokemon (bare cpp asserts, no
-// external test framework). Build with -DPOKEDEX_BUILD_TESTS=ON and run the
-// parse_smoke_test binary. Each test exercises one behaviour of one field.
+// Unit tests for pokedex::parse::parse_pokemon, built on GoogleTest.
+// Build with -DPOKEDEX_BUILD_TESTS=ON and run with:
+//   ctest --test-dir build -C Release
+// Each test exercises one behaviour of one field.
 
-#include <cassert>
 #include <string>
+
+#include <gtest/gtest.h>
 
 #include "parse/pokemon_parser.hpp"
 
@@ -14,36 +16,40 @@ namespace
 std::string full_response_json()
 {
     return R"({
-    "id": 1,
-    "name": "bulbasaur",
-    "height": 7,
-    "weight": 69,
-    "types": [
-        { "slot": 1, "type": { "name": "grass", "url": "..." } },
-        { "slot": 2, "type": { "name": "poison", "url": "..." } }
-    ],
-    "abilities": [
-        { "ability": { "name": "overgrow" }, "is_hidden": false }
-    ],
-    "stats": [
-        { "base_stat": 45, "stat": { "name": "hp" } },
-        { "base_stat": 49, "stat": { "name": "attack" } }
-    ],
-    "sprites": { "front_default": "https://.../1.png" },
-    "moves": [
-        { "move": { "name": "tackle" }, "version_group_details": [
-            { "level_learned_at": 1, "move_learn_method": { "name": "level-up" },
-              "version_group": { "name": "let-go-go-pikachu" } },
-            { "level_learned_at": 1, "move_learn_method": { "name": "level-up" },
-              "version_group": { "name": "sword-shield" } } ] },
-        { "move": { "name": "volt-tackle" }, "version_group_details": [
-            { "level_learned_at": 0, "move_learn_method": { "name": "machine" },
-              "version_group": { "name": "sword-shield" } } ] }
-    ]
-})";
+        "id": 1,
+        "name": "bulbasaur",
+        "height": 7,
+        "weight": 69,
+        "types": [
+            { "slot": 1, "type": { "name": "grass", "url": "..." } },
+            { "slot": 2, "type": { "name": "poison", "url": "..." } }
+        ],
+        "abilities": [
+            { "ability": { "name": "overgrow" }, "is_hidden": false }
+        ],
+        "stats": [
+            { "base_stat": 45, "stat": { "name": "hp" } },
+            { "base_stat": 49, "stat": { "name": "attack" } }
+        ],
+        "sprites": { "front_default": "https://.../1.png" },
+        "moves": [
+            { "move": { "name": "tackle" }, "version_group_details": [
+                { "level_learned_at": 1, "move_learn_method": { "name": "level-up" },
+                  "version_group": { "name": "let-go-go-pikachu" } },
+                { "level_learned_at": 1, "move_learn_method": { "name": "level-up" },
+                  "version_group": { "name": "sword-shield" } } ] },
+            { "move": { "name": "volt-tackle" }, "version_group_details": [
+                { "level_learned_at": 0, "move_learn_method": { "name": "machine" },
+                  "version_group": { "name": "sword-shield" } } ] }
+        ]
+    })";
 }
 
-void test_full_response_parses_successfully()
+}  // namespace
+
+// --- Scalar and list fields --------------------------------------------------
+
+TEST(ParsePokemon, FullResponseParsesSuccessfully)
 {
     // Arrange: a valid, complete PokéAPI object.
     const std::string json = full_response_json();
@@ -52,10 +58,10 @@ void test_full_response_parses_successfully()
     auto pokemon = pokedex::parse::parse_pokemon(json);
 
     // Assert: parsing succeeded.
-    assert(pokemon.has_value());
+    ASSERT_TRUE(pokemon.has_value());
 }
 
-void test_parses_id()
+TEST(ParsePokemon, ParsesIdFromFullResponse)
 {
     // Arrange: full response with id 1.
     const std::string json = full_response_json();
@@ -64,11 +70,11 @@ void test_parses_id()
     auto pokemon = pokedex::parse::parse_pokemon(json);
 
     // Assert: the id matches.
-    assert(pokemon.has_value());
-    assert(pokemon->id == 1);
+    ASSERT_TRUE(pokemon.has_value());
+    EXPECT_EQ(pokemon->id, 1);
 }
 
-void test_parses_name()
+TEST(ParsePokemon, ParsesNameFromFullResponse)
 {
     // Arrange: full response with name "bulbasaur".
     const std::string json = full_response_json();
@@ -77,11 +83,11 @@ void test_parses_name()
     auto pokemon = pokedex::parse::parse_pokemon(json);
 
     // Assert: the name matches.
-    assert(pokemon.has_value());
-    assert(pokemon->name == "bulbasaur");
+    ASSERT_TRUE(pokemon.has_value());
+    EXPECT_EQ(pokemon->name, "bulbasaur");
 }
 
-void test_parses_height()
+TEST(ParsePokemon, ParsesHeightInDecimetres)
 {
     // Arrange: full response with height 7.
     const std::string json = full_response_json();
@@ -90,11 +96,11 @@ void test_parses_height()
     auto pokemon = pokedex::parse::parse_pokemon(json);
 
     // Assert: the height in decimetres matches.
-    assert(pokemon.has_value());
-    assert(pokemon->height == 7);
+    ASSERT_TRUE(pokemon.has_value());
+    EXPECT_EQ(pokemon->height, 7);
 }
 
-void test_parses_weight()
+TEST(ParsePokemon, ParsesWeightInHectograms)
 {
     // Arrange: full response with weight 69.
     const std::string json = full_response_json();
@@ -103,11 +109,11 @@ void test_parses_weight()
     auto pokemon = pokedex::parse::parse_pokemon(json);
 
     // Assert: the weight in hectograms matches.
-    assert(pokemon.has_value());
-    assert(pokemon->weight == 69);
+    ASSERT_TRUE(pokemon.has_value());
+    EXPECT_EQ(pokemon->weight, 69);
 }
 
-void test_parses_type_names_in_response_order()
+TEST(ParsePokemon, ParsesTypeNamesInResponseOrder)
 {
     // Arrange: full response with types grass, poison.
     const std::string json = full_response_json();
@@ -116,12 +122,13 @@ void test_parses_type_names_in_response_order()
     auto pokemon = pokedex::parse::parse_pokemon(json);
 
     // Assert: both type names survive, in response order.
-    assert(pokemon.has_value());
-    assert(pokemon->types.size() == 2 && pokemon->types[0] == "grass" &&
-           pokemon->types[1] == "poison");
+    ASSERT_TRUE(pokemon.has_value());
+    ASSERT_EQ(pokemon->types.size(), 2u);
+    EXPECT_EQ(pokemon->types[0], "grass");
+    EXPECT_EQ(pokemon->types[1], "poison");
 }
 
-void test_parses_ability_names()
+TEST(ParsePokemon, ParsesAbilityNames)
 {
     // Arrange: full response with one ability.
     const std::string json = full_response_json();
@@ -130,11 +137,12 @@ void test_parses_ability_names()
     auto pokemon = pokedex::parse::parse_pokemon(json);
 
     // Assert: the ability name survives.
-    assert(pokemon.has_value());
-    assert(pokemon->abilities.size() == 1 && pokemon->abilities[0] == "overgrow");
+    ASSERT_TRUE(pokemon.has_value());
+    ASSERT_EQ(pokemon->abilities.size(), 1u);
+    EXPECT_EQ(pokemon->abilities[0], "overgrow");
 }
 
-void test_parses_stat_values_in_response_order()
+TEST(ParsePokemon, ParsesStatValuesInResponseOrder)
 {
     // Arrange: full response with stats hp=45, attack=49.
     const std::string json = full_response_json();
@@ -143,12 +151,13 @@ void test_parses_stat_values_in_response_order()
     auto pokemon = pokedex::parse::parse_pokemon(json);
 
     // Assert: base_stat values land in Stat::value, in order.
-    assert(pokemon.has_value());
-    assert(pokemon->stats.size() == 2 && pokemon->stats[0].value == 45 &&
-           pokemon->stats[1].value == 49);
+    ASSERT_TRUE(pokemon.has_value());
+    ASSERT_EQ(pokemon->stats.size(), 2u);
+    EXPECT_EQ(pokemon->stats[0].value, 45);
+    EXPECT_EQ(pokemon->stats[1].value, 49);
 }
 
-void test_parses_stat_names_in_response_order()
+TEST(ParsePokemon, ParsesStatNamesInResponseOrder)
 {
     // Arrange: full response with stats hp, attack.
     const std::string json = full_response_json();
@@ -157,12 +166,13 @@ void test_parses_stat_names_in_response_order()
     auto pokemon = pokedex::parse::parse_pokemon(json);
 
     // Assert: stat names survive, in order.
-    assert(pokemon.has_value());
-    assert(pokemon->stats.size() == 2 && pokemon->stats[0].name == "hp" &&
-           pokemon->stats[1].name == "attack");
+    ASSERT_TRUE(pokemon.has_value());
+    ASSERT_EQ(pokemon->stats.size(), 2u);
+    EXPECT_EQ(pokemon->stats[0].name, "hp");
+    EXPECT_EQ(pokemon->stats[1].name, "attack");
 }
 
-void test_parses_sprite_url_from_front_default()
+TEST(ParsePokemon, ParsesSpriteUrlFromFrontDefault)
 {
     // Arrange: full response whose sprites.front_default is set.
     const std::string json = full_response_json();
@@ -171,11 +181,32 @@ void test_parses_sprite_url_from_front_default()
     auto pokemon = pokedex::parse::parse_pokemon(json);
 
     // Assert: sprite_url holds front_default.
-    assert(pokemon.has_value());
-    assert(pokemon->sprite_url == "https://.../1.png");
+    ASSERT_TRUE(pokemon.has_value());
+    EXPECT_EQ(pokemon->sprite_url, "https://.../1.png");
 }
 
-void test_keeps_every_move_entry_unfiltered()
+TEST(ParsePokemon, MissingFieldsFallBackToDefaults)
+{
+    // Arrange: an object with only id and name.
+    const std::string minimal = R"({ "id": 25, "name": "pikachu" })";
+
+    // Act: parse it.
+    auto pokemon = pokedex::parse::parse_pokemon(minimal);
+
+    // Assert: every absent field keeps its model default instead of failing.
+    ASSERT_TRUE(pokemon.has_value());
+    EXPECT_EQ(pokemon->height, 0);
+    EXPECT_EQ(pokemon->weight, 0);
+    EXPECT_TRUE(pokemon->types.empty());
+    EXPECT_TRUE(pokemon->abilities.empty());
+    EXPECT_TRUE(pokemon->stats.empty());
+    EXPECT_TRUE(pokemon->moves.empty());
+    EXPECT_TRUE(pokemon->sprite_url.empty());
+}
+
+// --- Moves -------------------------------------------------------------------
+
+TEST(ParsePokemonMoves, KeepsEveryMoveEntryUnfiltered)
 {
     // Arrange: full response where tackle has two version-group details and
     // volt-tackle one.
@@ -185,11 +216,11 @@ void test_keeps_every_move_entry_unfiltered()
     auto pokemon = pokedex::parse::parse_pokemon(json);
 
     // Assert: one model::Move per version-group/learn-method combination.
-    assert(pokemon.has_value());
-    assert(pokemon->moves.size() == 3);
+    ASSERT_TRUE(pokemon.has_value());
+    EXPECT_EQ(pokemon->moves.size(), 3u);
 }
 
-void test_move_entry_keeps_name_and_first_version_group()
+TEST(ParsePokemonMoves, KeepsMoveNameAndFirstVersionGroup)
 {
     // Arrange: full response whose first detail is tackle in let-go-go-pikachu.
     const std::string json = full_response_json();
@@ -199,12 +230,13 @@ void test_move_entry_keeps_name_and_first_version_group()
 
     // Assert: the flattened entry carries the move's name and the detail's
     // version group.
-    assert(pokemon.has_value());
-    assert(pokemon->moves[0].name == "tackle" &&
-           pokemon->moves[0].version_group == "let-go-go-pikachu");
+    ASSERT_TRUE(pokemon.has_value());
+    ASSERT_FALSE(pokemon->moves.empty());
+    EXPECT_EQ(pokemon->moves[0].name, "tackle");
+    EXPECT_EQ(pokemon->moves[0].version_group, "let-go-go-pikachu");
 }
 
-void test_second_version_group_detail_becomes_its_own_entry()
+TEST(ParsePokemonMoves, SecondVersionGroupDetailBecomesItsOwnEntry)
 {
     // Arrange: full response where tackle is also listed for sword-shield.
     const std::string json = full_response_json();
@@ -214,12 +246,13 @@ void test_second_version_group_detail_becomes_its_own_entry()
 
     // Assert: the duplicate move reappears as a separate entry with the
     // second version group, keeping response order.
-    assert(pokemon.has_value());
-    assert(pokemon->moves[1].name == "tackle" &&
-           pokemon->moves[1].version_group == "sword-shield");
+    ASSERT_TRUE(pokemon.has_value());
+    ASSERT_GT(pokemon->moves.size(), 1u);
+    EXPECT_EQ(pokemon->moves[1].name, "tackle");
+    EXPECT_EQ(pokemon->moves[1].version_group, "sword-shield");
 }
 
-void test_move_entry_keeps_learn_method()
+TEST(ParsePokemonMoves, KeepsLearnMethod)
 {
     // Arrange: full response whose volt-tackle detail was learned by machine.
     const std::string json = full_response_json();
@@ -228,12 +261,13 @@ void test_move_entry_keeps_learn_method()
     auto pokemon = pokedex::parse::parse_pokemon(json);
 
     // Assert: the learn method survives.
-    assert(pokemon.has_value());
-    assert(pokemon->moves[2].name == "volt-tackle" &&
-           pokemon->moves[2].learn_method == "machine");
+    ASSERT_TRUE(pokemon.has_value());
+    ASSERT_GT(pokemon->moves.size(), 2u);
+    EXPECT_EQ(pokemon->moves[2].name, "volt-tackle");
+    EXPECT_EQ(pokemon->moves[2].learn_method, "machine");
 }
 
-void test_level_up_move_keeps_learned_level()
+TEST(ParsePokemonMoves, LevelUpMoveKeepsLearnedLevel)
 {
     // Arrange: full response where tackle is learned at level 1.
     const std::string json = full_response_json();
@@ -242,11 +276,12 @@ void test_level_up_move_keeps_learned_level()
     auto pokemon = pokedex::parse::parse_pokemon(json);
 
     // Assert: level_learned_at lands in Move::level.
-    assert(pokemon.has_value());
-    assert(pokemon->moves[0].level == 1);
+    ASSERT_TRUE(pokemon.has_value());
+    ASSERT_FALSE(pokemon->moves.empty());
+    EXPECT_EQ(pokemon->moves[0].level, 1);
 }
 
-void test_machine_move_keeps_zero_level()
+TEST(ParsePokemonMoves, MachineMoveKeepsZeroLevel)
 {
     // Arrange: full response whose volt-tackle detail has level_learned_at 0.
     const std::string json = full_response_json();
@@ -255,51 +290,12 @@ void test_machine_move_keeps_zero_level()
     auto pokemon = pokedex::parse::parse_pokemon(json);
 
     // Assert: machine-learned moves keep level 0.
-    assert(pokemon.has_value());
-    assert(pokemon->moves[2].level == 0);
+    ASSERT_TRUE(pokemon.has_value());
+    ASSERT_GT(pokemon->moves.size(), 2u);
+    EXPECT_EQ(pokemon->moves[2].level, 0);
 }
 
-void test_rejects_malformed_json()
-{
-    // Arrange: a string that is not JSON at all.
-    const std::string garbage = "not json";
-
-    // Act: try to parse it.
-    auto pokemon = pokedex::parse::parse_pokemon(garbage);
-
-    // Assert: parsing reports failure.
-    assert(!pokemon.has_value());
-}
-
-void test_rejects_valid_json_that_is_not_an_object()
-{
-    // Arrange: syntactically valid JSON, but an array rather than an object.
-    const std::string array = "[]";
-
-    // Act: try to parse it.
-    auto pokemon = pokedex::parse::parse_pokemon(array);
-
-    // Assert: parsing reports failure.
-    assert(!pokemon.has_value());
-}
-
-void test_missing_fields_fall_back_to_defaults()
-{
-    // Arrange: an object with only id and name.
-    const std::string minimal = R"({ "id": 25, "name": "pikachu" })";
-
-    // Act: parse it.
-    auto pokemon = pokedex::parse::parse_pokemon(minimal);
-
-    // Assert: every absent field keeps its model default instead of failing.
-    assert(pokemon.has_value());
-    assert(pokemon->height == 0 && pokemon->weight == 0 &&
-           pokemon->types.empty() && pokemon->abilities.empty() &&
-           pokemon->stats.empty() && pokemon->moves.empty() &&
-           pokemon->sprite_url.empty());
-}
-
-void test_move_without_version_group_details_is_skipped()
+TEST(ParsePokemonMoves, MoveWithoutVersionGroupDetailsIsSkipped)
 {
     // Arrange: one move lacking version_group_details, one complete move.
     const std::string json = R"({
@@ -317,11 +313,12 @@ void test_move_without_version_group_details_is_skipped()
     auto pokemon = pokedex::parse::parse_pokemon(json);
 
     // Assert: only the complete move is kept.
-    assert(pokemon.has_value());
-    assert(pokemon->moves.size() == 1 && pokemon->moves[0].name == "tackle");
+    ASSERT_TRUE(pokemon.has_value());
+    ASSERT_EQ(pokemon->moves.size(), 1u);
+    EXPECT_EQ(pokemon->moves[0].name, "tackle");
 }
 
-void test_move_learned_by_several_methods_yields_one_entry_per_method()
+TEST(ParsePokemonMoves, MoveLearnedBySeveralMethodsYieldsOneEntryPerMethod)
 {
     // Arrange: thunder-shock learned both by level-up and by machine in the
     // same version group.
@@ -341,13 +338,13 @@ void test_move_learned_by_several_methods_yields_one_entry_per_method()
     auto pokemon = pokedex::parse::parse_pokemon(json);
 
     // Assert: both learn methods produce separate entries, in response order.
-    assert(pokemon.has_value());
-    assert(pokemon->moves.size() == 2 &&
-           pokemon->moves[0].learn_method == "level-up" &&
-           pokemon->moves[1].learn_method == "machine");
+    ASSERT_TRUE(pokemon.has_value());
+    ASSERT_EQ(pokemon->moves.size(), 2u);
+    EXPECT_EQ(pokemon->moves[0].learn_method, "level-up");
+    EXPECT_EQ(pokemon->moves[1].learn_method, "machine");
 }
 
-void test_move_learned_in_several_version_groups_keeps_both_groups()
+TEST(ParsePokemonMoves, MoveLearnedInSeveralVersionGroupsKeepsBothEntries)
 {
     // Arrange: agility learned by level-up in two different version groups.
     const std::string json = R"({
@@ -366,40 +363,37 @@ void test_move_learned_in_several_version_groups_keeps_both_groups()
     auto pokemon = pokedex::parse::parse_pokemon(json);
 
     // Assert: each version group keeps its own level and group name.
-    assert(pokemon.has_value());
-    assert(pokemon->moves.size() == 2 &&
-           pokemon->moves[0].version_group == "sword-shield" &&
-           pokemon->moves[0].level == 26 &&
-           pokemon->moves[1].version_group == "ultra-sun-ultra-moon" &&
-           pokemon->moves[1].level == 33);
+    ASSERT_TRUE(pokemon.has_value());
+    ASSERT_EQ(pokemon->moves.size(), 2u);
+    EXPECT_EQ(pokemon->moves[0].version_group, "sword-shield");
+    EXPECT_EQ(pokemon->moves[0].level, 26);
+    EXPECT_EQ(pokemon->moves[1].version_group, "ultra-sun-ultra-moon");
+    EXPECT_EQ(pokemon->moves[1].level, 33);
 }
 
-}  // namespace
+// --- Invalid input -----------------------------------------------------------
 
-int main()
+TEST(ParsePokemonInvalidInput, RejectsMalformedJson)
 {
-    test_full_response_parses_successfully();
-    test_parses_id();
-    test_parses_name();
-    test_parses_height();
-    test_parses_weight();
-    test_parses_type_names_in_response_order();
-    test_parses_ability_names();
-    test_parses_stat_values_in_response_order();
-    test_parses_stat_names_in_response_order();
-    test_parses_sprite_url_from_front_default();
-    test_keeps_every_move_entry_unfiltered();
-    test_move_entry_keeps_name_and_first_version_group();
-    test_second_version_group_detail_becomes_its_own_entry();
-    test_move_entry_keeps_learn_method();
-    test_level_up_move_keeps_learned_level();
-    test_machine_move_keeps_zero_level();
-    test_rejects_malformed_json();
-    test_rejects_valid_json_that_is_not_an_object();
-    test_missing_fields_fall_back_to_defaults();
-    test_move_without_version_group_details_is_skipped();
-    test_move_learned_by_several_methods_yields_one_entry_per_method();
-    test_move_learned_in_several_version_groups_keeps_both_groups();
+    // Arrange: a string that is not JSON at all.
+    const std::string garbage = "not json";
 
-    return 0;
+    // Act: try to parse it.
+    auto pokemon = pokedex::parse::parse_pokemon(garbage);
+
+    // Assert: parsing reports failure.
+    EXPECT_FALSE(pokemon.has_value());
 }
+
+TEST(ParsePokemonInvalidInput, RejectsValidJsonThatIsNotAnObject)
+{
+    // Arrange: syntactically valid JSON, but an array rather than an object.
+    const std::string array = "[]";
+
+    // Act: try to parse it.
+    auto pokemon = pokedex::parse::parse_pokemon(array);
+
+    // Assert: parsing reports failure.
+    EXPECT_FALSE(pokemon.has_value());
+}
+

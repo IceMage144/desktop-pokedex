@@ -62,7 +62,15 @@ install(DIRECTORY resources/ DESTINATION share/${PROJECT_NAME})
 option(POKEDEX_BUILD_TESTS "Build unit tests" OFF)
 if(POKEDEX_BUILD_TESTS)
     enable_testing()
+    find_package(GTest CONFIG REQUIRED)
+
     add_executable(parse_smoke_test tests/parse_smoke_test.cpp src/parse/pokemon_parser.cpp)
     target_include_directories(parse_smoke_test PRIVATE include ${RAPIDJSON_INCLUDE_DIRS})
-    add_test(NAME parse_smoke_test COMMAND parse_smoke_test)
+    # NB: do not link GTest::gmock together with GTest::gtest_main here: vcpkg's
+    # gmock.dll re-exports its own copy of gtest, which splits the test
+    # registry and gtest_main's runner then sees zero tests.
+    target_link_libraries(parse_smoke_test PRIVATE GTest::gtest GTest::gtest_main)
+
+    include(GoogleTest)
+    gtest_discover_tests(parse_smoke_test)
 endif()
