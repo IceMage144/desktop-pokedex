@@ -64,13 +64,19 @@ if(POKEDEX_BUILD_TESTS)
     enable_testing()
     find_package(GTest CONFIG REQUIRED)
 
-    add_executable(parse_smoke_test tests/parse_smoke_test.cpp src/parse/pokemon_parser.cpp)
-    target_include_directories(parse_smoke_test PRIVATE include ${RAPIDJSON_INCLUDE_DIRS})
+    # Single test binary: gtest_discover_tests registers each TEST() case with
+    # CTest individually, so per-test filtering still works. Test sources and
+    # the parsers they exercise are collected by glob; json_utils is header-only
+    # and needs no extra source.
+    file(GLOB TEST_SOURCES CONFIGURE_DEPENDS tests/*.cpp)
+    file(GLOB PARSE_SOURCES CONFIGURE_DEPENDS src/parse/*.cpp)
+    add_executable(pokedex_tests ${TEST_SOURCES} ${PARSE_SOURCES})
+    target_include_directories(pokedex_tests PRIVATE include ${RAPIDJSON_INCLUDE_DIRS})
     # NB: do not link GTest::gmock together with GTest::gtest_main here: vcpkg's
     # gmock.dll re-exports its own copy of gtest, which splits the test
     # registry and gtest_main's runner then sees zero tests.
-    target_link_libraries(parse_smoke_test PRIVATE GTest::gtest GTest::gtest_main)
+    target_link_libraries(pokedex_tests PRIVATE GTest::gtest GTest::gtest_main)
 
     include(GoogleTest)
-    gtest_discover_tests(parse_smoke_test)
+    gtest_discover_tests(pokedex_tests)
 endif()
