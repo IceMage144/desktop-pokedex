@@ -211,13 +211,13 @@ Useful `ctest` flags:
 Or run the GoogleTest binary directly for the usual gtest CLI:
 
 ```powershell
-build\Release\parse_smoke_test.exe --gtest_list_tests
-build\Release\parse_smoke_test.exe --gtest_filter=ParsePokemonMoves.*
+build\Release\pokedex_tests.exe --gtest_list_tests
+build\Release\pokedex_tests.exe --gtest_filter=ParsePokemonMoves.*
 ```
 
 ### Writing new tests
 
-Conventions used by `tests/parse_smoke_test.cpp` — follow them for new tests:
+Conventions used by `tests/pokemon_parser_test.cpp` — follow them for new tests:
 
 - **One behaviour per test.** Each `TEST(Suite, Case)` asserts a single outcome
   of a single field or edge case; prefer more, smaller tests over combined ones.

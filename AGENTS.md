@@ -21,10 +21,10 @@ Tests use **GoogleTest** (vcpkg port). Builds only with `-DPOKEDEX_BUILD_TESTS=O
 ```powershell
 ctest --test-dir build -C Release
 ctest --test-dir build -C Release -R ParsePokemon.ParsesIdFromFullResponse
-build\Release\parse_smoke_test.exe --gtest_filter=ParsePokemonMoves.*   # direct, no ctest
+build\Release\pokedex_tests.exe --gtest_filter=ParsePokemonMoves.*   # direct, no ctest
 ```
 
-- The only target is `parse_smoke_test`, which compiles `tests/parse_smoke_test.cpp` + `src/parse/pokemon_parser.cpp` directly — a new test file needs a new target in `CMakeLists.txt`, not just a new `.cpp` under `tests/`.
+- There is a single test target, `pokedex_tests`, which globs `tests/*.cpp` plus `src/parse/*.cpp` (like the main target's sources) — adding a new test file needs no `CMakeLists.txt` edit, but a test for a parser outside `src/parse/` does.
 - **Never link `GTest::gmock` together with `GTest::gtest_main`**: vcpkg's `gmock.dll` re-exports its own copy of gtest, which splits the test registry and makes gtest_main's runner see zero tests (comment in `CMakeLists.txt`).
 
 ## Architecture gotchas
