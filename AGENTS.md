@@ -16,12 +16,16 @@ cmake --build build --config Release
 
 ## Tests
 
+Tests use **GoogleTest** (vcpkg port). Builds only with `-DPOKEDEX_BUILD_TESTS=ON` (default OFF). `gtest_discover_tests` registers each TEST case with CTest, so single-test runs work:
+
 ```powershell
 ctest --test-dir build -C Release
+ctest --test-dir build -C Release -R ParsePokemon.ParsesIdFromFullResponse
+build\Release\parse_smoke_test.exe --gtest_filter=ParsePokemonMoves.*   # direct, no ctest
 ```
 
-- Only `parse_smoke_test` exists: a bare `assert`-based binary (no test framework) that compiles `tests/parse_smoke_test.cpp` + `src/parse/pokemon_parser.cpp` directly. Builds only with `-DPOKEDEX_BUILD_TESTS=ON` (default OFF).
-- `assert` disappears in Release without NDEBUG tweaks — keep failures meaningful in both configs when extending it.
+- The only target is `parse_smoke_test`, which compiles `tests/parse_smoke_test.cpp` + `src/parse/pokemon_parser.cpp` directly — a new test file needs a new target in `CMakeLists.txt`, not just a new `.cpp` under `tests/`.
+- **Never link `GTest::gmock` together with `GTest::gtest_main`**: vcpkg's `gmock.dll` re-exports its own copy of gtest, which splits the test registry and makes gtest_main's runner see zero tests (comment in `CMakeLists.txt`).
 
 ## Architecture gotchas
 

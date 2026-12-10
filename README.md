@@ -25,6 +25,9 @@ A native desktop Pokédex application written in **C++**. Browse Pokémon, searc
   - [Run](#run)
 - [Usage](#usage)
 - [Project Structure](#project-structure)
+- [Tests](#tests)
+  - [Running the tests](#running-the-tests)
+  - [Writing new tests](#writing-new-tests)
 - [Configuration](#configuration)
 - [Contributing](#contributing)
 - [License](#license)
@@ -51,6 +54,7 @@ HTTPS, parses the JSON responses, and renders everything in a native wxWidgets U
 | UI           | [wxWidgets](https://wxwidgets.org)                       | Native widgets, event loop, rendering |
 | HTTP         | [libcurl](https://curl.se/libcurl/)                      | HTTPS requests to PokéAPI            |
 | JSON         | [RapidJSON](https://rapidjson.org)                       | Fast JSON parsing and serialization  |
+| Tests        | [GoogleTest](https://github.com/google/googletest)       | Unit test framework (`parse` layer)  |
 | Build        | [CMake](https://cmake.org)                               | Cross-platform build system          |
 
 ## Prerequisites
@@ -63,6 +67,7 @@ Make sure the following are installed before building:
 - **wxWidgets** ≥ 3.2
 - **libcurl** ≥ 7.80 (built with OpenSSL or your platform's TLS backend)
 - **RapidJSON** ≥ 1.1.0
+- **GoogleTest** ≥ 1.14 (only needed to build the tests)
 
 ### Installing dependencies
 
@@ -87,7 +92,8 @@ sudo apt update
 sudo apt install build-essential cmake \
     libwxgtk3.2-dev \
     libcurl4-openssl-dev \
-    rapidjson-dev
+    rapidjson-dev \
+    libgtest-dev
 ```
 
 #### macOS
@@ -95,7 +101,7 @@ sudo apt install build-essential cmake \
 Using [Homebrew](https://brew.sh):
 
 ```bash
-brew install cmake wxwidgets curl rapidjson
+brew install cmake wxwidgets curl rapidjson googletest
 ```
 
 ## Getting Started
@@ -170,6 +176,87 @@ desktop-pokedex/
 └── tests/                  # Unit tests (parsing, model)
 ```
 
+## Tests
+
+Unit tests live in `tests/` and use [GoogleTest](https://github.com/google/googletest),
+discovered individually by CTest via `gtest_discover_tests`. They are built only
+when `POKEDEX_BUILD_TESTS=ON` (default `OFF`), so regular builds don't pay for them.
+
+### Running the tests
+
+Windows (vcpkg toolchain) — configure with tests enabled, build, then run:
+
+```powershell
+cmake -B build -S . -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" -DPOKEDEX_BUILD_TESTS=ON
+cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
+```
+
+Linux / macOS (Make/Ninja generators):
+
+```bash
+cmake -B build -S . -DPOKEDEX_BUILD_TESTS=ON
+cmake --build build -j
+ctest --test-dir build --output-on-failure
+```
+
+> The Windows generator is multi-config: always pass `-C Release` (or `-C Debug`)
+> to `ctest`, and `--config` to `cmake --build`.
+
+Useful `ctest` flags:
+
+- `-R ParsesId` — run only tests whose name matches a regex
+- `-E Moves` — exclude tests by regex
+
+Or run the GoogleTest binary directly for the usual gtest CLI:
+
+```powershell
+build\Release\parse_smoke_test.exe --gtest_list_tests
+build\Release\parse_smoke_test.exe --gtest_filter=ParsePokemonMoves.*
+```
+
+### Writing new tests
+
+Conventions used by `tests/parse_smoke_test.cpp` — follow them for new tests:
+
+- **One behaviour per test.** Each `TEST(Suite, Case)` asserts a single outcome
+  of a single field or edge case; prefer more, smaller tests over combined ones.
+  A field with several interesting behaviours (e.g. the flattened `moves`
+  entries) gets one test per behaviour.
+- **Descriptive `UpperCamelCase` test names** that read as a sentence:
+  `TEST(ParsePokemon, ParsesSpriteUrlFromFrontDefault)`. Group related tests in a
+  suite (`ParsePokemon`, `ParsePokemonMoves`, `ParsePokemonInvalidInput`).
+- **Arrange / Act / Assert structure**, divided by comments carrying those
+  keywords:
+
+  ```cpp
+  TEST(ParsePokemon, ParsesIdFromFullResponse)
+  {
+      // Arrange: full response with id 1.
+      const std::string json = full_response_json();
+
+      // Act: parse it.
+      auto pokemon = pokedex::parse::parse_pokemon(json);
+
+      // Assert: the id matches.
+      ASSERT_TRUE(pokemon.has_value());
+      EXPECT_EQ(pokemon->id, 1);
+  }
+  ```
+
+- **Fixtures are functions, not globals.** Shared inputs (like the
+  `full_response_json()` PokéAPI sample) live in a helper function called inside
+  the Arrange section, so each test owns its data. Edge cases get their own
+  small inline JSON strings.
+- **`ASSERT_*` guards preconditions, `EXPECT_*` checks values.** Use
+  `ASSERT_TRUE(x.has_value())` or `ASSERT_EQ(v.size(), n)` before dereferencing
+  or indexing, so a broken precondition stops the test instead of crashing;
+  ordinary field checks use `EXPECT_*` and report all failures at once.
+- **New test files:** add the executable inside the `POKEDEX_BUILD_TESTS` block
+  in `CMakeLists.txt`, link `GTest::gtest GTest::gtest_main`, and register it
+  with `gtest_discover_tests(<target>)`. No `main()` of your own —
+  `gtest_main` provides it.
+
 ## Configuration
 
 | Option            | Default                          | Description                              |
@@ -192,8 +279,9 @@ Contributions are welcome! Please:
    ```
 2. Follow the existing code style (4-space indentation, `lower_snake_case` for
    functions, `UpperCamelCase` for types).
-3. Add or update tests where applicable.
-4. Ensure the project builds cleanly and all tests pass.
+3. Add or update tests where applicable (see [Tests](#tests)).
+4. Ensure the project builds cleanly and all tests pass:
+   `ctest --test-dir build -C Release`.
 5. Commit with [conventional commits](https://www.conventionalcommits.org)
    (`feat:`, `fix:`, `docs:`, ...) and open a pull request.
 
