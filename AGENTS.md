@@ -27,6 +27,12 @@ build\Release\pokedex_tests.exe --gtest_filter=ParsePokemonMoves.*   # direct, n
 - There is a single test target, `pokedex_tests`, which globs `tests/*.cpp` plus `src/parse/*.cpp` (like the main target's sources) — adding a new test file needs no `CMakeLists.txt` edit, but a test for a parser outside `src/parse/` does.
 - **Never link `GTest::gmock` together with `GTest::gtest_main`**: vcpkg's `gmock.dll` re-exports its own copy of gtest, which splits the test registry and makes gtest_main's runner see zero tests (comment in `CMakeLists.txt`).
 
+## Scripts (Git Bash)
+
+- `scripts/test-windows.sh [ctest flags...]` — configures with `-DPOKEDEX_BUILD_TESTS=ON`, builds **Debug** (app + tests), then runs `ctest --test-dir build -C Debug` forwarding all flags (e.g. `-R ParsePokemonMoves`, `--output-on-failure`). Debug is used so the `Debug` libraries and `build/Debug/` stay built and testable (vcpkg keeps separate debug/release DLLs, suffix `d` on debug ones).
+- `scripts/release-windows.sh <prev-tag> <new-tag>` — builds Release with tests OFF, zips `build/Release/desktop-pokedex.exe` + runtime DLLs (test exes and `gtest*`/`gmock*` DLLs excluded) into `build/desktop-pokedex-vX.Y.Z-win64.zip`, and prints markdown release notes (feat/fix Conventional Commits between the tags) to stdout. Both git tags must exist beforehand; progress goes to stderr, so stdout is safe to redirect to a notes file. Flips the build cache to `POKEDEX_BUILD_TESTS=OFF`.
+- Packaging has no `zip` in Git Bash: the release script falls back to PowerShell `Compress-Archive` (`powershell.exe`).
+
 ## Architecture gotchas
 
 - Layering: `ui/MainFrame` → `service/PokedexService` → `api/PokeApiClient` (sync libcurl) → `parse/*` (RapidJSON) → `model/Pokemon`. Headers in `include/<layer>/`, sources in `src/<layer>/`, all in `pokedex::<layer>` namespaces.

@@ -28,6 +28,7 @@ A native desktop Pokédex application written in **C++**. Browse Pokémon, searc
 - [Tests](#tests)
   - [Running the tests](#running-the-tests)
   - [Writing new tests](#writing-new-tests)
+- [Releases](#releases)
 - [Configuration](#configuration)
 - [Contributing](#contributing)
 - [License](#license)
@@ -160,6 +161,9 @@ desktop-pokedex/
 ├── vcpkg.json              # vcpkg manifest (manifest-mode dependencies)
 ├── vcpkg-configuration.json # Pins the vcpkg registry baseline (reproducible builds)
 ├── README.md
+├── scripts/
+│   ├── release-windows.sh  # Build + package + release notes for a Windows release
+│   └── test-windows.sh     # Build with tests and run ctest
 ├── include/
 │   ├── app/                # Application entry point & frame
 │   ├── api/                # PokéAPI client (libcurl wrapper)
@@ -190,6 +194,16 @@ Windows (vcpkg toolchain) — configure with tests enabled, build, then run:
 cmake -B build -S . -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" -DPOKEDEX_BUILD_TESTS=ON
 cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
+```
+
+Or, on Windows, use the helper script (Git Bash) which configures with tests
+enabled, builds the **Debug** configuration, and runs `ctest -C Debug` —
+forwarding any extra flags:
+
+```bash
+scripts/test-windows.sh                          # all tests
+scripts/test-windows.sh -R ParsePokemonMoves     # matching tests only
+scripts/test-windows.sh --output-on-failure      # show output of failing tests
 ```
 
 Linux / macOS (Make/Ninja generators):
@@ -256,6 +270,30 @@ Conventions used by `tests/pokemon_parser_test.cpp` — follow them for new test
   in `CMakeLists.txt`, link `GTest::gtest GTest::gtest_main`, and register it
   with `gtest_discover_tests(<target>)`. No `main()` of your own —
   `gtest_main` provides it.
+
+## Releases
+
+Windows release builds are packaged with a helper script (Git Bash). Given the
+previous release tag and the new one, it:
+
+1. Configures and builds the app in **Release** mode with tests **off**;
+2. Zips `desktop-pokedex.exe` and its runtime DLLs (test binaries and the
+   GoogleTest DLLs are excluded) into
+   `build/desktop-pokedex-vX.Y.Z-win64.zip`;
+3. Prints markdown release notes to **stdout**, generated from the
+   `feat:`/`fix:` [Conventional Commits](https://www.conventionalcommits.org)
+   between the two tags (`docs:`, `refactor:`, ... are skipped).
+
+```bash
+scripts/release-windows.sh v0.1.0 v0.2.0
+
+# stdout is only the release notes, so you can capture them for the GitHub release:
+scripts/release-windows.sh v0.1.0 v0.2.0 > release-notes.md
+```
+
+Both tags must exist in the repository — tag the new version before running
+(`git tag v0.2.0 && git push origin v0.2.0`). The leading `v` is optional.
+Progress messages go to stderr.
 
 ## Configuration
 
